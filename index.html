@@ -149,7 +149,7 @@
   <div class="foot">
     <button id="reportBtn">ส่งรายงานปัญหา</button>
     <textarea id="report" readonly hidden></textarea>
-    <p class="note">GameThaidub เว็บ v0.2 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
+    <p class="note">GameThaidub เว็บ v0.3 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
       · โหมดไมค์: ตัวฟังของ Safari อาจส่งเสียงไป Apple · โหมดกล้อง: ภาพไม่ออกจากเครื่อง</p>
   </div>
 </main>
@@ -425,82 +425,161 @@ $("camBtn").addEventListener("click", () => {
   if (camOpen) { if (running) stop(); closeCamera(); } else openCamera();
 });
 
-// ---------- subtitle reader (Tesseract.js, runs on the phone) ----------
-const TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+// ---------- subtitle reader (PaddleOCR PP-OCR models on ONNX Runtime Web, runs on the phone) ----------
+// Two small models from PaddleOCR (Apache-2.0), in models/: a text-line finder (PP-OCRv3 English
+// detection, 2.4 MB) and a line reader (PP-OCRv5 English recognition, 7.5 MB). Trained on photos of
+// text in real scenes, like the Android app's ML Kit reader, so outlined subtitles over a picture read well.
+const ORT_DIST = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+const MODELS = { det: "models/det_en_v3.onnx", rec: "models/rec_en_v5.onnx", dict: "models/dict_en_v5.txt" };
+const MODEL_CACHE = "thaidub-models-v1";
 let ocrPromise = null;
+
+/** A model file, from the page's own cache after the first time; reports download progress. */
+async function fetchModel(url, onBytes) {
+  const cache = "caches" in window ? await caches.open(MODEL_CACHE).catch(() => null) : null;
+  const hit = cache && await cache.match(url);
+  if (hit) return hit.arrayBuffer();
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("โหลดไฟล์ตัวอ่านซับไม่ได้ (" + res.status + ")");
+  const reader = res.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; onBytes(value.length); }
+  const buf = new Uint8Array(got); let o = 0;
+  for (const p of parts) { buf.set(p, o); o += p.length; }
+  if (cache) cache.put(url, new Response(buf.slice())).catch(() => {});
+  return buf.buffer;
+}
+function dictLines(t) { const l = t.split(/\r?\n/); if (l[l.length - 1] === "") l.pop(); return l; }
 function getOcr() {
   if (ocrPromise) return ocrPromise;
   const t = Date.now();
-  ocrPromise = new Promise((ok, fail) => {
-    const s = document.createElement("script");
-    s.src = TESS; s.onload = ok; s.onerror = () => fail(new Error("โหลดตัวอ่านซับไม่ได้ — เช็กเน็ต"));
-    document.head.appendChild(s);
-  }).then(() => Tesseract.createWorker("eng", 1, {
-    logger: m => {
-      if (m.status && m.progress != null && m.status !== "recognizing text" && !running && settings.source === "camera")
-        setStatus("", "กำลังโหลดตัวอ่านซับ (ครั้งแรก ~5 MB)… " + Math.round(m.progress * 100) + "%");
-    },
-  })).then(async w => {
-    await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
-    note("ocr_ready", { ms: Date.now() - t });
+  ocrPromise = (async () => {
+    await new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = ORT_DIST + "ort.wasm.min.js"; s.onload = ok; s.onerror = () => fail(new Error("โหลดตัวอ่านซับไม่ได้ — เช็กเน็ต"));
+      document.head.appendChild(s);
+    });
+    ort.env.wasm.wasmPaths = ORT_DIST;
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+    const TOTAL = 10.3e6; let got = 0;
+    const progress = n => {
+      got += n;
+      if (!running && settings.source === "camera")
+        setStatus("", "กำลังโหลดตัวอ่านซับ (ครั้งแรก ~10 MB)… " + Math.min(99, Math.round(got / TOTAL * 100)) + "%");
+    };
+    const [det, rec, dict] = await Promise.all([fetchModel(MODELS.det, progress), fetchModel(MODELS.rec, progress), fetchModel(MODELS.dict, progress)]);
+    const opts = { executionProviders: ["wasm"], graphOptimizationLevel: "all" };
+    const r = {
+      det: await ort.InferenceSession.create(new Uint8Array(det), opts),
+      rec: await ort.InferenceSession.create(new Uint8Array(rec), opts),
+      // CTC classes: 0 is "no letter", then the dictionary, then a space.
+      chars: ["", ...dictLines(new TextDecoder().decode(dict)), " "],
+    };
+    note("ocr_ready", { ms: Date.now() - t, classes: r.chars.length });
     if (!running && settings.source === "camera") setStatus("ok", "ตัวอ่านซับพร้อมแล้ว");
-    return w;
-  }).catch(err => { ocrPromise = null; note("ocr_load_error", { msg: err.message }); throw err; });
+    return r;
+  })().catch(err => { ocrPromise = null; note("ocr_load_error", { msg: err.message }); throw err; });
   return ocrPromise;
 }
 
-let BAND_H = 240;     // enlarge the box to about this many pixels tall before reading
-const band = document.createElement("canvas");
-const bctx = band.getContext("2d", { willReadFrequently: true });
-/** Cut the box out of the current video frame, enlarged, grey, dark text on white. */
+const band = document.createElement("canvas"), bctx = band.getContext("2d", { willReadFrequently: true });
+const work = document.createElement("canvas"), wctx = work.getContext("2d", { willReadFrequently: true });
+/** Cut the box out of the frame at full camera resolution. */
 function grabBand(src = video) {
   const vw = src.videoWidth || src.naturalWidth, vh = src.videoHeight || src.naturalHeight;
   if (!vw || !vh) return null;
   const c = settings.crop;
-  const sx = c.left * vw, sy = c.top * vh, sw = c.width * vw, sh = c.height * vh;
-  const scale = Math.min(4, Math.max(1, BAND_H / sh), 2400 / sw);
-  const W = Math.round(sw * scale), H = Math.round(sh * scale);
-  band.width = W; band.height = H;
-  bctx.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
-  const img = bctx.getImageData(0, 0, W, H), d = img.data, n = W * H;
-  // Subtitles are text brighter than what is right around it (an outline, a box, or the picture):
-  // keep the pixels clearly brighter than their neighbourhood, as black on white. Flat bright
-  // picture areas drop out. Chosen on the test video over plain grey, inverted and thresholded.
-  const g = new Float32Array(n);
-  for (let i = 0, j = 0; j < n; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
-  const S = new Float64Array((W + 1) * (H + 1));       // summed-area table, for the local mean
-  for (let y = 0; y < H; y++) {
-    let row = 0;
-    for (let x = 0; x < W; x++) { row += g[y * W + x]; S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + row; }
-  }
-  const r = Math.max(3, Math.round(3 * scale)), K = 15;
-  for (let y = 0; y < H; y++) {
-    const y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
-    for (let x = 0; x < W; x++) {
-      const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1);
-      const mean = (S[y1 * (W + 1) + x1] - S[y0 * (W + 1) + x1] - S[y1 * (W + 1) + x0] + S[y0 * (W + 1) + x0]) / ((y1 - y0) * (x1 - x0));
-      const j = y * W + x, v = g[j] - mean > K ? 0 : 255;
-      d[j * 4] = d[j * 4 + 1] = d[j * 4 + 2] = v;
-    }
-  }
-  bctx.putImageData(img, 0, 0);
+  const sx = Math.round(c.left * vw), sy = Math.round(c.top * vh);
+  band.width = Math.max(8, Math.round(c.width * vw)); band.height = Math.max(8, Math.round(c.height * vh));
+  bctx.drawImage(src, sx, sy, band.width, band.height, 0, 0, band.width, band.height);
   return band;
 }
-/** Words Tesseract is fairly sure of, line by line, top to bottom, joined. */
-function cleanRead(data) {
+/** Draw part of the band at w×h and turn it into a 1×3×h×w tensor, channel by channel. */
+function toTensor(sx, sy, sw, sh, w, h, mean, std) {
+  work.width = w; work.height = h;
+  wctx.drawImage(band, sx, sy, sw, sh, 0, 0, w, h);
+  const d = wctx.getImageData(0, 0, w, h).data, n = w * h, f = new Float32Array(3 * n);
+  for (let i = 0, j = 0; j < n; i += 4, j++) {
+    f[j] = (d[i] / 255 - mean[0]) / std[0];
+    f[n + j] = (d[i + 1] / 255 - mean[1]) / std[1];
+    f[2 * n + j] = (d[i + 2] / 255 - mean[2]) / std[2];
+  }
+  return new ort.Tensor("float32", f, [1, 3, h, w]);
+}
+let DET_H = 192, DET_W = 1280;   // largest picture the line finder gets: 26/26 lines at ~0.26 s a read on a PC
+/** Find text lines in the band: boxes [x0, y0, x1, y1] in band pixels, top to bottom. */
+async function findLines(m) {
+  const W = band.width, H = band.height;
+  // The finder works on sizes in steps of 32; small subtitles are enlarged, about 320 px tall at most.
+  const s = Math.min(2, Math.max(0.5, DET_H / H), DET_W / W);
+  const nw = Math.max(32, Math.round(W * s / 32) * 32), nh = Math.max(32, Math.round(H * s / 32) * 32);
+  const x = toTensor(0, 0, W, H, nw, nh, [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]);
+  const out = await m.det.run({ [m.det.inputNames[0]]: x });
+  const p = out[m.det.outputNames[0]].data;
+  // Group pixels that are likely text into blobs (flood fill), keep confident ones, grow them a little.
+  const seen = new Uint8Array(nw * nh), stack = new Int32Array(nw * nh), boxes = [];
+  for (let start = 0; start < p.length; start++) {
+    if (seen[start] || p[start] <= 0.3) continue;
+    let top = 0, x0 = nw, y0 = nh, x1 = 0, y1 = 0, area = 0, sum = 0;
+    stack[top++] = start; seen[start] = 1;
+    while (top) {
+      const i = stack[--top], px = i % nw, py = (i - px) / nw;
+      area++; sum += p[i];
+      if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      for (const j of [i - 1, i + 1, i - nw, i + nw, i - nw - 1, i - nw + 1, i + nw - 1, i + nw + 1]) {
+        if (j < 0 || j >= p.length || seen[j] || p[j] <= 0.3) continue;
+        const jx = j % nw; if (Math.abs(jx - px) > 1) continue;
+        seen[j] = 1; stack[top++] = j;
+      }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (bh < 4 || area < 10 || sum / area < 0.5) continue;
+    const grow = area * 1.5 / (2 * (bw + bh));
+    boxes.push([(x0 - grow) * W / nw, (y0 - grow) * H / nh, (x1 + 1 + grow) * W / nw, (y1 + 1 + grow) * H / nh]);
+  }
+  // Blobs side by side on one row are one subtitle line.
+  boxes.sort((a, b) => (a[1] + a[3]) - (b[1] + b[3]));
+  const lines = [];
+  for (const b of boxes) {
+    const L = lines.find(L => Math.min(L[3], b[3]) - Math.max(L[1], b[1]) > 0.5 * Math.min(L[3] - L[1], b[3] - b[1]));
+    if (L) { L[0] = Math.min(L[0], b[0]); L[1] = Math.min(L[1], b[1]); L[2] = Math.max(L[2], b[2]); L[3] = Math.max(L[3], b[3]); }
+    else lines.push(b.slice());
+  }
+  return lines.map(([a, b, c, d]) => [Math.max(0, a), Math.max(0, b), Math.min(W, c), Math.min(H, d)])
+    .filter(([a, b, c, d]) => c - a >= 8 && d - b >= 6);
+}
+/** Read one line: [text, mean confidence of its letters]. */
+async function readLine(m, [x0, y0, x1, y1]) {
+  const w = Math.min(3200, Math.max(16, Math.ceil(48 * (x1 - x0) / (y1 - y0))));
+  const x = toTensor(x0, y0, x1 - x0, y1 - y0, w, 48, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]);
+  const out = (await m.rec.run({ [m.rec.inputNames[0]]: x }))[m.rec.outputNames[0]];
+  const [, T, C] = out.dims, p = out.data;
+  let text = "", conf = 0, n = 0, prev = 0;
+  for (let t = 0; t < T; t++) {
+    let best = 0, bp = -1;
+    for (let c = 0; c < C; c++) { const v = p[t * C + c]; if (v > bp) { bp = v; best = c; } }
+    if (best !== prev && best !== 0) { text += m.chars[best] || ""; conf += bp; n++; }
+    prev = best;
+  }
+  return [text.trim(), n ? conf / n : 0];
+}
+/** The text in the box: confident lines, top to bottom, joined. */
+async function readBand(m) {
   const out = [];
-  for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
-    const words = (l.words || []).filter(w => w.confidence >= 60 && /[A-Za-z0-9]/.test(w.text)).map(w => w.text);
-    const text = words.join(" ").replace(/[|_~`^{}\[\]<>\\@#$%*=+]/g, " ").replace(/\s+/g, " ").trim();
-    if ((text.match(/[A-Za-z]/g) || []).length >= 3) out.push(text);
+  for (const box of await findLines(m)) {
+    const [text, conf] = await readLine(m, box);
+    if (conf > 0.6 && (text.match(/[A-Za-z]/g) || []).length >= 2) out.push(text);
   }
   return out.join(" ");
 }
 
 // Port of the Android app's SubtitleParser: each subtitle once, however the reads flicker.
+let CONFIRM = false;   // true: wait for two agreeing reads; not needed with this reader on the test video
 const parser = (() => {
   const NAME_TAG = /^[^\s:]{1,14}\s?:\s*/, NOT_WORD = /[^\p{L}\p{N}]+/gu;
   const SPEAKER = /^([A-Z][A-Z0-9 .'\-]{0,19}?)\s*:\s*(.+)$/;
+  // The reader sometimes gets a name's case wrong ("LuclA", "AsoN"): one word starting and ending in a capital.
+  const NAME_WORD = /^([A-Z][A-Za-z]{0,12}[A-Z])\s*:\s*(.+)$/;
   const key = t => t.replace(NAME_TAG, "").toLowerCase().replace(NOT_WORD, "");
   function lev(a, b, limit) {
     if (a === b) return 0;
@@ -521,8 +600,8 @@ const parser = (() => {
     const limit = Math.max(2, Math.floor(Math.max(x.length, y.length) * 0.35));
     return Math.abs(x.length - y.length) <= limit && lev(x, y, limit) <= limit;
   };
-  // Unlike the Android reader, a half-read of a line over a busy picture is common here, so a line is
-  // spoken only once two reads in a row agree: costs one read (~0.3 s), drops most stray half-reads.
+  // With CONFIRM, a line is spoken only once two reads in a row agree: one read later, but half-reads
+  // of a line fading in are not spoken.
   let reads = [], emptySince = null, spoken = false;
   return {
     accept(raw, now) {
@@ -539,9 +618,9 @@ const parser = (() => {
       if (!seen) { reads = []; spoken = false; }
       reads.push(k);
       if (reads.length > 12) reads.shift();
-      if (!seen || spoken) return null;
+      if (spoken || (!seen && CONFIRM)) return null;
       spoken = true;
-      const m = text.match(SPEAKER);
+      const m = text.match(SPEAKER) || text.match(NAME_WORD);
       if (m && /[A-Za-z]/.test(m[1])) return { speaker: m[1].trim(), text: m[2].trim(), raw: text };
       return { speaker: null, text, raw: text };
     },
@@ -551,17 +630,15 @@ const parser = (() => {
 
 let ocrStats = [], lastTextAt = 0, camLoopId = 0;
 async function cameraLoop(id) {
-  const worker = await getOcr();
-  setStatus("ok", "กำลังอ่านซับ — ครั้งแรกอาจช้าหน่อย");
+  const ocr = await getOcr();
+  setStatus("ok", "กำลังอ่านซับ");
   while (running && id === camLoopId) {
     const t0 = performance.now(), seenAt = Date.now();
     if (!camOpen || video.readyState < 2) { await sleep(300); if (!camOpen && running) await openCamera(); continue; }
-    const img = grabBand();
-    if (!img) { await sleep(200); continue; }
+    if (!grabBand()) { await sleep(200); continue; }
     let text = "";
     try {
-      const { data } = await worker.recognize(img, {}, { blocks: true });
-      text = cleanRead(data);
+      text = await readBand(ocr);
     } catch (err) { note("ocr_error", { msg: String(err && err.message || err) }); await sleep(500); continue; }
     const ms = Math.round(performance.now() - t0);
     ocrStats.push(ms); if (ocrStats.length > 50) ocrStats.shift();
@@ -650,7 +727,7 @@ $("srcCam").addEventListener("click", () => setSource("camera"));
 
 // ---------- problem report ----------
 function reportText() {
-  return JSON.stringify({ app: "gamethaidub-web", v: "0.2", at: new Date().toISOString(),
+  return JSON.stringify({ app: "gamethaidub-web", v: "0.3", at: new Date().toISOString(),
     settings: { ...settings, voice: settings.voice || null }, facts, log }, null, 1);
 }
 $("reportBtn").addEventListener("click", async () => {
