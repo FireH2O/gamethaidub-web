@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GameThaidub — iPhone test</title>
+<title>GameThaidub</title>
 <meta name="theme-color" content="#121417">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Thaidub test">
+<meta name="apple-mobile-web-app-title" content="Thaidub">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -23,296 +23,182 @@
   html, body { margin: 0; background: var(--bg); color: var(--white);
     font: 16px/1.45 -apple-system, "Sukhumvit Set", "Thonburi", system-ui, sans-serif; }
   main { max-width: 560px; margin: 0 auto;
-    padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
-  h1 { font-size: 26px; margin: 4px 0 2px; }
-  h2 { font-size: 17px; margin: 0 0 2px; display: flex; gap: 10px; align-items: center; }
-  .num { width: 26px; height: 26px; border-radius: 13px; background: var(--accent); color: #000;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex: none; }
+    padding: calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 10px; }
+  header img { width: 34px; height: 34px; border-radius: 9px; }
+  h1 { font-size: 22px; margin: 0; flex: 1; }
+  .chip { font-size: 13px; padding: 4px 10px; border-radius: 12px; background: var(--tile); color: var(--grey); white-space: nowrap; }
+  .chip.on { background: var(--green); color: #000; }
+  .chip.warn { background: var(--accent); color: #000; }
   .en { color: var(--grey); font-size: 13px; }
-  .card { background: var(--card); border-radius: 16px; padding: 16px; margin-top: 14px; }
+  .card { background: var(--card); border-radius: 16px; padding: 14px; margin-top: 12px; }
   .note { color: var(--grey); font-size: 13px; margin: 8px 0 0; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
   button { font: inherit; font-weight: 600; border: 0; border-radius: 14px; min-height: 48px; padding: 0 18px;
     background: var(--card-hi); color: var(--white); cursor: pointer; }
   button.main { background: var(--accent); color: #000; }
   button.stop { background: var(--red); color: #fff; }
+  button.small { min-height: 40px; font-weight: 500; font-size: 15px; }
   button:disabled { opacity: .45; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; min-height: 56px; line-height: 1.2; font-size: 15px; }
+  .seg button small { display: block; font-weight: 400; font-size: 12px; opacity: .8; }
+  .seg button.on { background: var(--accent); color: #000; }
   select, input[type=range] { font: inherit; width: 100%; }
   select { background: var(--tile); color: var(--white); border: 1px solid var(--line); border-radius: 10px;
     min-height: 44px; padding: 0 10px; }
   input[type=range] { accent-color: var(--accent); }
   label.sw { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
-  label.sw input { width: 22px; height: 22px; accent-color: var(--accent); }
-  .meter { flex: 1; min-width: 120px; height: 14px; background: var(--tile); border-radius: 7px; overflow: hidden; }
-  .meter > div { height: 100%; width: 0; background: var(--green); transition: width .08s linear; }
-  .mono { font: 13px/1.4 ui-monospace, Menlo, monospace; }
-  .status { margin-top: 10px; font-size: 14px; }
+  label.sw input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .now { background: var(--tile); border-radius: 14px; padding: 14px; margin-top: 12px; min-height: 120px; }
+  .now .eng { color: var(--grey); font-size: 14px; min-height: 20px; }
+  .now .thai { font-size: 24px; font-weight: 700; margin-top: 6px; line-height: 1.35; }
+  .stats { display: flex; gap: 8px; margin-top: 10px; }
+  .stat { flex: 1; background: var(--tile); border-radius: 12px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { color: var(--grey); font-size: 12px; }
+  #go { width: 100%; min-height: 64px; font-size: 20px; margin-top: 12px; border-radius: 18px; }
+  .status { margin-top: 10px; font-size: 14px; min-height: 20px; }
   .ok { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--accent); }
-  .now { background: var(--tile); border-radius: 12px; padding: 12px; margin-top: 12px; min-height: 84px; }
-  .now .eng { color: var(--grey); font-size: 14px; }
-  .now .thai { font-size: 22px; font-weight: 700; margin-top: 4px; }
-  .q { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
-  .q p { margin: 0; }
-  .yn { display: flex; gap: 8px; margin-top: 8px; }
-  .yn button { min-height: 40px; flex: 1; font-weight: 500; }
-  .yn button.on { background: var(--accent); color: #000; }
-  textarea { width: 100%; height: 180px; background: var(--tile); color: var(--white); border: 1px solid var(--line);
-    border-radius: 10px; padding: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+  /* camera */
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px;
+    overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; margin-top: 10px; }
+  .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+  .stage .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--grey); font-size: 14px; text-align: center; padding: 20px; }
+  .box { position: absolute; border: 3px solid var(--accent); border-radius: 6px;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
+  .box i { position: absolute; width: 16px; height: 16px; background: var(--accent); border-radius: 4px; }
+  .box i:nth-child(1) { left: -9px; top: -9px; } .box i:nth-child(2) { right: -9px; top: -9px; }
+  .box i:nth-child(3) { left: -9px; bottom: -9px; } .box i:nth-child(4) { right: -9px; bottom: -9px; }
+  .read { font: 13px/1.4 ui-monospace, Menlo, monospace; color: var(--grey); margin-top: 8px; min-height: 18px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  details summary { cursor: pointer; font-weight: 600; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: " ▾"; color: var(--grey); }
+  details[open] summary::after { content: " ▴"; }
+  .foot { text-align: center; margin-top: 18px; }
+  .foot button { background: none; color: var(--grey); text-decoration: underline; font-weight: 400; min-height: 40px; }
+  textarea { width: 100%; height: 160px; background: var(--tile); color: var(--white); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; font: 12px/1.4 ui-monospace, Menlo, monospace; margin-top: 10px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>ทดสอบ GameThaidub บน iPhone</h1>
-  <div class="en">GameThaidub iPhone test page</div>
-  <p class="note">หน้านี้เช็กว่า iPhone ทำแอปพากย์ไทยแบบเว็บได้ไหม ทำทีละข้อ 1–5 ตอบคำถามในแต่ละข้อ แล้วกด “ส่งรายงาน” ในข้อ 5 ส่งกลับมา
-    <br><span class="en">Do steps 1–5, answer the questions, then send the report in step 5.</span></p>
-  <p class="note" id="envLine"></p>
+  <header>
+    <img src="icons/icon-180.png" alt="">
+    <h1>GameThaidub</h1>
+    <span class="chip" id="chip">พร้อม</span>
+  </header>
 
-  <!-- 1. Mic -->
+  <!-- source -->
   <section class="card">
-    <h2><span class="num">1</span>ไมค์ <span class="en">Mic</span></h2>
-    <p class="note">วางมือถือใกล้ลำโพงทีวี แล้วเปิดไมค์ แถบควรขยับตามเสียงทีวี</p>
-    <label class="sw"><input type="checkbox" id="aec"> ตัดเสียงสะท้อน <span class="en">echo cancellation</span></label>
-    <div class="row">
-      <button class="main" id="micBtn">เปิดไมค์</button>
-      <div class="meter"><div id="micFill"></div></div>
-      <span class="mono" id="micDb">— dB</span>
+    <div class="seg">
+      <button id="srcMic">🎤 ไมค์: ฟังเสียงทีวี<small>ต้องต่อเน็ต</small></button>
+      <button id="srcCam">📷 กล้อง: อ่านซับ<small>เปิดซับอังกฤษในเกม</small></button>
     </div>
-    <div class="row" id="micPickRow" hidden>
-      <select id="micPick"></select>
-    </div>
-    <div class="status" id="micStatus"></div>
+    <p class="note" id="srcNote"></p>
   </section>
 
-  <!-- 2. Thai voice -->
-  <section class="card">
-    <h2><span class="num">2</span>เสียงไทย <span class="en">Thai voice</span></h2>
-    <p class="note">ใช้เสียงไทยที่มากับ iPhone ถ้าไม่มี ไปที่ การตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย แล้วโหลด</p>
-    <div class="row"><select id="voicePick"></select></div>
-    <div class="row" style="gap:6px">
-      <span class="en" style="width:100%">ความเร็ว / speed <span id="rateVal">1.0</span>×</span>
-      <input type="range" id="rate" min="0.6" max="1.6" step="0.05" value="1">
+  <!-- camera -->
+  <section class="card" id="camCard" hidden>
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="empty" id="camEmpty">แตะ “เปิดกล้อง” แล้วหันกล้องหลังเข้าหาทีวี</div>
+      <div class="box" id="box"><i></i><i></i><i></i><i></i></div>
     </div>
+    <div class="read" id="lastRead">อ่านได้ล่าสุด: —</div>
+    <p class="note">ลากกรอบส้มให้ครอบบรรทัดซับไตเติล ลากขอบหรือมุมเพื่อย่อ/ขยาย ตั้งมือถือให้นิ่ง หันกล้องหลังเข้าหาทีวี</p>
     <div class="row">
-      <button class="main" id="sayBtn">พูดประโยคทดสอบ</button>
-    </div>
-    <div class="status" id="voiceStatus"></div>
-    <div class="q" data-q="voice_clear">
-      <p>ได้ยินเสียงไทยชัดดีไหม</p><span class="en">Is the Thai voice clear?</span>
-      <div class="yn"><button data-v="yes">ชัด</button><button data-v="no">ไม่ชัด / ไม่มีเสียง</button></div>
-    </div>
-    <div class="q" data-q="voice_with_mic">
-      <p>เปิดไมค์ในข้อ 1 ค้างไว้ แล้วกดพูดอีกที เสียงเบาลง หรือไปออกลำโพงหูฟังโทรศัพท์ (ด้านบนจอ) ไหม</p>
-      <span class="en">With the mic on, does the voice get quieter or move to the earpiece?</span>
-      <div class="yn"><button data-v="same">เหมือนเดิม</button><button data-v="quieter">เบาลง / ออกด้านบน</button></div>
-    </div>
-    <div class="q" data-q="bt_headphones">
-      <p>ถ้ามีหูฟังบลูทูธ: ต่อหูฟัง เปิดไมค์ แล้วกดพูด เสียงเป็นยังไง</p>
-      <span class="en">Bluetooth headphones + mic on: how does it sound?</span>
-      <div class="yn"><button data-v="good">ออกหูฟัง ชัด</button><button data-v="phone">ออกหูฟัง แต่แตกเหมือนโทร</button><button data-v="none">ไม่มีหูฟัง</button></div>
+      <button class="small" id="camBtn">เปิดกล้อง</button>
+      <button class="small" id="resetBox">ตั้งกรอบใหม่</button>
     </div>
   </section>
 
-  <!-- 3. English recognition -->
-  <section class="card">
-    <h2><span class="num">3</span>ฟังภาษาอังกฤษ <span class="en">English speech to text</span></h2>
-    <p class="note">ใช้ตัวฟังของ iPhone (ต้องต่อเน็ต และเปิด Siri หรือ การป้อนตามคำบอก) เปิดเกมหรือคลิปที่พูดอังกฤษ แล้วดูว่าข้อความขึ้นถูกไหม</p>
-    <div class="row">
-      <button class="main" id="recBtn">เริ่มฟัง</button>
-      <span class="mono" id="recCount"></span>
-    </div>
-    <div class="now"><div class="eng" id="recInterim">…</div><div class="mono" id="recFinal" style="margin-top:6px;white-space:pre-line"></div></div>
-    <div class="status" id="recStatus"></div>
-    <div class="q" data-q="rec_quality">
-      <p>ข้อความภาษาอังกฤษขึ้นถูกแค่ไหน</p><span class="en">How accurate is the English text?</span>
-      <div class="yn"><button data-v="good">ถูกเกือบหมด</button><button data-v="some">ถูกบ้าง</button><button data-v="bad">ผิดเยอะ / ไม่ขึ้น</button></div>
-    </div>
+  <!-- mic -->
+  <section class="card" id="micCard" hidden>
+    <label class="sw"><input type="checkbox" id="hp"> ใส่หูฟังอยู่ — ฟังตลอด <span class="en">(ไม่ติ๊ก: หยุดฟังตอนพูดไทย กันได้ยินเสียงตัวเอง)</span></label>
+    <p class="note">วางมือถือใกล้ลำโพงทีวี ตัวฟังภาษาอังกฤษของ iPhone ต้องต่อเน็ต และต้องเปิด Siri หรือ การป้อนตามคำบอก</p>
   </section>
 
-  <!-- 4. Full loop -->
+  <div class="now">
+    <div class="eng" id="eng">…</div>
+    <div class="thai" id="thai"></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="statLines">0</b><span>ประโยคที่พากย์</span></div>
+    <div class="stat"><b id="statLag">—</b><span id="lagLabel">เห็นซับ → เสียงไทย</span></div>
+  </div>
+  <button class="main" id="go">เริ่มพากย์</button>
+  <div class="status" id="status"></div>
+
+  <!-- settings -->
   <section class="card">
-    <h2><span class="num">4</span>ลองพากย์จริง <span class="en">Full dub loop</span></h2>
-    <p class="note">ฟังอังกฤษ → แปลออนไลน์ (MyMemory, มีโควตาต่อวัน) → พูดไทย ถ้าไม่ได้ใส่หูฟัง แอปจะหยุดฟังตอนพูด เพื่อไม่ให้ได้ยินเสียงตัวเอง</p>
-    <label class="sw"><input type="checkbox" id="hp"> ใส่หูฟังอยู่ (ฟังตลอด) <span class="en">wearing headphones: always listen</span></label>
-    <div class="row">
-      <button class="main" id="loopBtn">เริ่มพากย์</button>
-      <span class="mono" id="loopStats"></span>
-    </div>
-    <div class="now"><div class="eng" id="loopEng">…</div><div class="thai" id="loopThai"></div></div>
-    <div class="status" id="loopStatus"></div>
-    <div class="q" data-q="loop_ok">
-      <p>พากย์ได้ใช้ไหม (ทันเวลา เข้าใจเรื่อง)</p><span class="en">Is the dub usable?</span>
-      <div class="yn"><button data-v="yes">ใช้ได้</button><button data-v="slow">ช้าไป</button><button data-v="no">ใช้ไม่ได้</button></div>
-    </div>
-    <div class="q" data-q="lock">
-      <p>ระหว่างพากย์ จอดับเองไหม</p><span class="en">Did the screen turn off by itself?</span>
-      <div class="yn"><button data-v="no">ไม่ดับ</button><button data-v="yes">ดับ</button></div>
-    </div>
+    <details>
+      <summary>ตั้งค่าเสียง <span class="en">Voice settings</span></summary>
+      <div class="row"><select id="voicePick"></select></div>
+      <div class="row" style="gap:6px">
+        <span class="en" style="width:100%">ความเร็วเสียง <span id="rateVal">1.0</span>×</span>
+        <input type="range" id="rate" min="0.6" max="1.8" step="0.05" value="1.1">
+      </div>
+      <div class="row"><button class="small" id="sayBtn">ทดสอบเสียง</button></div>
+      <p class="note">ถ้าไม่มีเสียงไทย: การตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย แล้วโหลด</p>
+    </details>
   </section>
 
-  <!-- 5. Report -->
-  <section class="card">
-    <h2><span class="num">5</span>ส่งรายงาน <span class="en">Send the report</span></h2>
-    <p class="note">กดส่ง แล้วเลือก LINE หรือแอปแชต ส่งให้คนทำแอป ไม่มีรหัสหรือข้อมูลส่วนตัว มีแค่รุ่นเครื่อง ผลทดสอบ และข้อความที่ได้ยิน</p>
-    <div class="row">
-      <button class="main" id="shareBtn">ส่งรายงาน</button>
-      <button id="copyBtn">คัดลอก</button>
-    </div>
-    <div class="status" id="shareStatus"></div>
-    <div class="row"><textarea id="report" readonly></textarea></div>
-  </section>
-
-  <p class="note" style="text-align:center;margin-top:20px">GameThaidub web test · v0.1</p>
+  <div class="foot">
+    <button id="reportBtn">ส่งรายงานปัญหา</button>
+    <textarea id="report" readonly hidden></textarea>
+    <p class="note">GameThaidub เว็บ v0.2 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
+      · โหมดไมค์: ตัวฟังของ Safari อาจส่งเสียงไป Apple · โหมดกล้อง: ภาพไม่ออกจากเครื่อง</p>
+  </div>
 </main>
 
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const T0 = Date.now();
+const params = new URLSearchParams(location.search);
+const DEBUG_VIDEO = params.get("video");      // test: read a video file instead of the camera
 const log = [];
-const answers = {};
 const facts = {};
-let renderPending = false;
 
 function note(kind, data) {
-  const e = { t: +((Date.now() - T0) / 1000).toFixed(2), kind, ...data };
-  log.push(e);
-  if (log.length > 300) log.shift();
-  renderReport();
+  log.push({ t: +((Date.now() - T0) / 1000).toFixed(2), kind, ...data });
+  if (log.length > 400) log.shift();
 }
-function setStatus(el, cls, text) { el.className = "status " + (cls || ""); el.textContent = text; }
+function setStatus(cls, text) { $("status").className = "status " + (cls || ""); $("status").textContent = text; }
+function setChip(cls, text) { $("chip").className = "chip " + (cls || ""); $("chip").textContent = text; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- settings ----------
+const DEFAULT_CROP = { top: 0.70, height: 0.20, left: 0.08, width: 0.84 };
+const settings = Object.assign({ source: "camera", voice: "", rate: 1.1, hp: false, crop: DEFAULT_CROP },
+  JSON.parse(localStorage.getItem("thaidub") || "{}"));
+function save() { localStorage.setItem("thaidub", JSON.stringify(settings)); }
 
 // ---------- environment ----------
-const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
-  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-facts.ua = navigator.userAgent;
-facts.ios = isIOS;
-facts.standalone = standalone;
-facts.secure = window.isSecureContext;
-facts.speechRecognition = !!SR;
-facts.speechSynthesis = "speechSynthesis" in window;
-facts.wakeLock = "wakeLock" in navigator;
-facts.getUserMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-$("envLine").textContent =
-  (isIOS ? "iPhone/iPad" : "ไม่ใช่ iPhone") + " · " +
-  (standalone ? "เปิดจากหน้าโฮม" : "เปิดใน Safari") + " · " +
-  "ฟังอังกฤษ " + (SR ? "✓" : "✗") + " · ไมค์ " + (facts.getUserMedia ? "✓" : "✗") +
-  " · จอค้าง " + (facts.wakeLock ? "✓" : "✗");
-
-// ---------- answers ----------
-document.querySelectorAll(".q").forEach(q => {
-  q.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    q.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-    answers[q.dataset.q] = b.dataset.v;
-    note("answer", { q: q.dataset.q, v: b.dataset.v });
-  }));
+Object.assign(facts, {
+  ua: navigator.userAgent, ios: isIOS,
+  standalone: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+  speechRecognition: !!SR, speechSynthesis: "speechSynthesis" in window, wakeLock: "wakeLock" in navigator,
+  getUserMedia: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
 });
 
-// ---------- 1. mic ----------
-let mic = null; // { stream, ctx, raf }
-async function startMic(deviceId) {
-  stopMic();
-  const audio = { echoCancellation: $("aec").checked, noiseSuppression: false, autoGainControl: false };
-  if (deviceId) audio.deviceId = { exact: deviceId };
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio });
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    await ctx.resume();
-    const src = ctx.createMediaStreamSource(stream);
-    const an = ctx.createAnalyser();
-    an.fftSize = 2048;
-    src.connect(an);
-    const buf = new Float32Array(an.fftSize);
-    mic = { stream, ctx, raf: 0, zeroSince: 0, maxDb: -100 };
-    const tick = () => {
-      an.getFloatTimeDomainData(buf);
-      let sum = 0;
-      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-      const rms = Math.sqrt(sum / buf.length);
-      const db = rms > 0 ? 20 * Math.log10(rms) : -100;
-      mic.maxDb = Math.max(mic.maxDb, db);
-      $("micFill").style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + "%";
-      $("micDb").textContent = (db <= -100 ? "-∞" : db.toFixed(0)) + " dB";
-      mic.raf = requestAnimationFrame(tick);
-    };
-    tick();
-    const track = stream.getAudioTracks()[0];
-    const s = track.getSettings ? track.getSettings() : {};
-    facts.micLabel = track.label;
-    facts.micSettings = { sampleRate: s.sampleRate, echoCancellation: s.echoCancellation, deviceId: s.deviceId ? "set" : "none" };
-    note("mic_on", { label: track.label, sampleRate: s.sampleRate, aec: s.echoCancellation, ctxRate: ctx.sampleRate });
-    track.addEventListener("ended", () => { note("mic_track_ended", {}); setStatus($("micStatus"), "bad", "ไมค์ถูกปิดโดยระบบ"); });
-    setStatus($("micStatus"), "ok", "ไมค์เปิดแล้ว: " + (track.label || "ไม่ทราบชื่อ"));
-    $("micBtn").textContent = "ปิดไมค์";
-    $("micBtn").className = "stop";
-    await listMics(s.deviceId);
-    setTimeout(() => {
-      if (mic) note("mic_peak_5s", { maxDb: +mic.maxDb.toFixed(1) });
-    }, 5000);
-  } catch (err) {
-    note("mic_error", { name: err.name, msg: err.message });
-    setStatus($("micStatus"), "bad", "เปิดไมค์ไม่ได้: " + err.name +
-      (err.name === "NotAllowedError" ? " — กด aA บนแถบ Safari → การตั้งค่าเว็บไซต์ → ไมโครโฟน → อนุญาต" : ""));
-  }
-}
-function stopMic() {
-  if (!mic) return;
-  cancelAnimationFrame(mic.raf);
-  mic.stream.getTracks().forEach(t => t.stop());
-  mic.ctx.close();
-  mic = null;
-  $("micFill").style.width = "0";
-  $("micDb").textContent = "— dB";
-  $("micBtn").textContent = "เปิดไมค์";
-  $("micBtn").className = "main";
-  setStatus($("micStatus"), "", "ปิดไมค์แล้ว");
-  note("mic_off", {});
-}
-async function listMics(currentId) {
-  try {
-    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
-    facts.mics = devs.map(d => d.label || "(no label)");
-    const sel = $("micPick");
-    sel.innerHTML = "";
-    devs.forEach(d => {
-      const o = document.createElement("option");
-      o.value = d.deviceId; o.textContent = d.label || "ไมค์ " + (sel.length + 1);
-      if (d.deviceId === currentId) o.selected = true;
-      sel.appendChild(o);
-    });
-    $("micPickRow").hidden = devs.length < 2;
-    note("mic_list", { mics: facts.mics });
-  } catch (err) { note("mic_list_error", { name: err.name }); }
-}
-$("micBtn").addEventListener("click", () => mic ? stopMic() : startMic());
-$("micPick").addEventListener("change", e => startMic(e.target.value));
-$("aec").addEventListener("change", () => { if (mic) startMic($("micPick").value || undefined); });
-
-// ---------- 2. Thai voice ----------
+// ---------- Thai voice ----------
 let thaiVoices = [];
 function loadVoices() {
+  if (!facts.speechSynthesis) return;
   const all = speechSynthesis.getVoices();
   thaiVoices = all.filter(v => /^th/i.test(v.lang));
-  facts.voicesTotal = all.length;
-  facts.thaiVoices = thaiVoices.map(v => v.name + " (" + v.lang + (v.localService ? ", local" : ", network") + ")");
+  facts.thaiVoices = thaiVoices.map(v => v.name + (v.localService ? " (local)" : " (network)"));
   const sel = $("voicePick");
-  const keep = sel.value;
   sel.innerHTML = "";
-  if (!thaiVoices.length) {
-    const o = document.createElement("option");
-    o.textContent = all.length ? "ไม่พบเสียงไทย — ใช้เสียงเริ่มต้น" : "กำลังโหลดเสียง…";
-    o.value = "";
-    sel.appendChild(o);
-  }
-  thaiVoices.forEach(v => {
-    const o = document.createElement("option");
-    o.value = v.name; o.textContent = v.name + (v.localService ? "" : " (เน็ต)");
-    sel.appendChild(o);
-  });
-  if (keep) sel.value = keep;
-  renderReport();
+  if (!thaiVoices.length) sel.add(new Option(all.length ? "ไม่พบเสียงไทย — ใช้เสียงเริ่มต้น" : "กำลังโหลดเสียง…", ""));
+  thaiVoices.forEach(v => sel.add(new Option(v.name + (v.localService ? "" : " (เน็ต)"), v.name)));
+  if (settings.voice && thaiVoices.some(v => v.name === settings.voice)) sel.value = settings.voice;
 }
 if (facts.speechSynthesis) {
   loadVoices();
@@ -320,254 +206,475 @@ if (facts.speechSynthesis) {
   let tries = 0;
   const poll = setInterval(() => { loadVoices(); if (thaiVoices.length || ++tries > 10) clearInterval(poll); }, 500);
 }
-$("rate").addEventListener("input", e => $("rateVal").textContent = (+e.target.value).toFixed(2));
+$("voicePick").addEventListener("change", e => { settings.voice = e.target.value; save(); });
+$("rate").value = settings.rate;
+$("rateVal").textContent = (+settings.rate).toFixed(2);
+$("rate").addEventListener("input", e => { settings.rate = +e.target.value; $("rateVal").textContent = settings.rate.toFixed(2); save(); });
 
-function speakThai(text, onStart, onEnd) {
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "th-TH";
-  const v = thaiVoices.find(x => x.name === $("voicePick").value) || thaiVoices[0];
-  if (v) u.voice = v;
-  u.rate = +$("rate").value;
-  const t = Date.now();
-  u.onstart = () => { note("tts_start", { waitMs: Date.now() - t, mic: !!mic }); onStart && onStart(); };
-  u.onend = () => { note("tts_end", { ms: Date.now() - t }); onEnd && onEnd(); };
-  u.onerror = e => { note("tts_error", { error: e.error }); onEnd && onEnd(); };
-  speechSynthesis.speak(u);
-  return u;
+/** Speak Thai; resolves when done. onStart fires when the voice starts. A timeout covers a missing end event. */
+function speakThai(text, onStart) {
+  return new Promise(done => {
+    if (!facts.speechSynthesis) { onStart && onStart(); return done(); }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "th-TH";
+    const v = thaiVoices.find(x => x.name === settings.voice) || thaiVoices[0];
+    if (v) u.voice = v;
+    u.rate = settings.rate;
+    let started = false, finished = false;
+    const finish = why => { if (finished) return; finished = true; clearTimeout(guard); if (why) note("tts_" + why, {}); done(); };
+    const start = () => { if (started) return; started = true; onStart && onStart(); };
+    u.onstart = start;
+    u.onend = () => { start(); finish(); };
+    u.onerror = e => { note("tts_error", { error: e.error }); start(); finish(); };
+    const guard = setTimeout(() => { start(); finish("timeout"); }, 2500 + text.length * 160 / settings.rate);
+    speechSynthesis.speak(u);
+  });
 }
 $("sayBtn").addEventListener("click", () => {
-  if (!facts.speechSynthesis) return setStatus($("voiceStatus"), "bad", "เครื่องนี้ไม่มีเสียงพูด");
   speechSynthesis.cancel();
-  setStatus($("voiceStatus"), "", "กำลังพูด…" + (mic ? " (ไมค์เปิดอยู่)" : " (ไมค์ปิดอยู่)"));
-  speakThai("สวัสดีครับ นี่คือเสียงพากย์ไทยทดสอบ ขึ้นรถเร็ว เราต้องไปแล้ว", null,
-    () => setStatus($("voiceStatus"), "ok", "พูดจบแล้ว"));
+  speakThai("สวัสดีครับ นี่คือเสียงพากย์ไทย ขึ้นรถเร็ว เราต้องไปแล้ว");
 });
 
-// ---------- 3 & 4. recognition ----------
-// One recogniser shared by step 3 (text only) and step 4 (full loop).
-let rec = null, recMode = null, recWant = false, recPaused = false;
-let restarts = [], finals = 0;
+// ---------- translation ----------
+const cache = new Map();
+async function translateOnce(text) {
+  const url = "https://api.mymemory.translated.net/get?langpair=en|th&q=" + encodeURIComponent(text.slice(0, 450));
+  const res = await fetch(url);
+  const js = await res.json();
+  const th = ((js && js.responseData && js.responseData.translatedText) || "").trim();
+  if (/MYMEMORY WARNING/i.test(th) || js.quotaFinished) throw Object.assign(new Error("โควตาแปลฟรีวันนี้หมดแล้ว"), { quota: true });
+  if (js.responseStatus != 200 || !th || !/[฀-๿]/.test(th)) throw new Error("แปลไม่ได้ (" + js.responseStatus + ")");
+  return th;
+}
+async function translate(text) {
+  if (cache.has(text)) return cache.get(text);
+  const t = Date.now();
+  let last;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const th = await translateOnce(text);
+      note("translate", { ms: Date.now() - t, tries: i + 1 });
+      cache.set(text, th);
+      return th;
+    } catch (err) {
+      last = err;
+      note("translate_fail", { msg: err.message, try: i + 1 });
+      if (err.quota) break;
+      await sleep(300);
+    }
+  }
+  throw last;
+}
+
+// ---------- dub pipeline (queue of one, like the Android app) ----------
+let running = false, busy = false, waiting = null, lines = 0, lags = [], wake = null;
+function heard(text, seenAt, meta) {
+  if (!running) return;
+  if (busy) {
+    if (waiting) note("line_skipped", { text: waiting.text });
+    waiting = { text, seenAt, meta };
+    return;
+  }
+  dub(text, seenAt, meta);
+}
+async function dub(text, seenAt, meta) {
+  busy = true;
+  $("eng").textContent = (meta && meta.speaker ? meta.speaker + ": " : "") + text;
+  try {
+    const th = await translate(text);
+    if (!running) throw new Error("stopped");
+    $("thai").textContent = th;
+    if (settings.source === "mic" && !settings.hp) pauseRec();
+    await speakThai(th, () => {
+      const lag = (Date.now() - seenAt) / 1000;
+      lags.push(lag); lines++;
+      $("statLines").textContent = lines;
+      $("statLag").textContent = lag.toFixed(1) + " วิ";
+      note("dub", { text, lagS: +lag.toFixed(2) });
+    });
+  } catch (err) {
+    if (err.message !== "stopped") { setStatus("warn", "แปลไม่ได้: " + err.message); note("dub_error", { text, msg: err.message }); }
+  }
+  if (settings.source === "mic" && !settings.hp) setTimeout(resumeRec, 250);
+  busy = false;
+  if (waiting && running) { const w = waiting; waiting = null; dub(w.text, w.seenAt, w.meta); }
+}
+
+// ---------- mic mode: Safari speech recognition ----------
+let rec = null, recWant = false, recPaused = false, restarts = [];
 function makeRec() {
   const r = new SR();
-  r.lang = "en-US";
-  r.continuous = true;
-  r.interimResults = true;
-  r.maxAlternatives = 1;
-  r.onstart = () => note("rec_start", { mode: recMode });
-  r.onaudiostart = () => note("rec_audio_start", {});
+  r.lang = "en-US"; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
   r.onresult = ev => {
     let interim = "";
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
-      const res = ev.results[i];
-      const text = res[0].transcript.trim();
+      const res = ev.results[i], text = res[0].transcript.trim();
       if (res.isFinal) {
-        if (text) onFinal(text, res[0].confidence);
+        if (text) { note("heard", { text, conf: res[0].confidence ? +res[0].confidence.toFixed(2) : null }); heard(text, Date.now()); }
       } else interim += text + " ";
     }
-    const box = recMode === "loop" ? $("loopEng") : $("recInterim");
-    if (interim.trim()) box.textContent = interim.trim();
+    if (interim.trim() && !busy) $("eng").textContent = interim.trim();
   };
   r.onerror = ev => {
-    note("rec_error", { error: ev.error, msg: ev.message || "" });
-    const el = recMode === "loop" ? $("loopStatus") : $("recStatus");
+    note("rec_error", { error: ev.error });
     if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-      recWant = false;
-      setStatus(el, "bad", "ไม่ได้รับอนุญาตให้ฟัง: เปิด Siri หรือ การป้อนตามคำบอก ในการตั้งค่า แล้วอนุญาตไมโครโฟน/การรู้จำเสียงพูด");
-    } else if (ev.error === "network") {
-      setStatus(el, "bad", "ตัวฟังต้องใช้เน็ต — เช็กการเชื่อมต่อ");
-    } else if (ev.error !== "no-speech" && ev.error !== "aborted") {
-      setStatus(el, "warn", "ตัวฟังมีปัญหา: " + ev.error);
-    }
+      stop();
+      setStatus("bad", "ไม่ได้รับอนุญาตให้ฟัง: เปิด Siri หรือ การป้อนตามคำบอก แล้วอนุญาตไมโครโฟนให้ Safari");
+    } else if (ev.error === "network") setStatus("bad", "ตัวฟังต้องใช้เน็ต — เช็กการเชื่อมต่อ");
   };
   r.onend = () => {
-    note("rec_end", { want: recWant, paused: recPaused });
     if (!recWant || recPaused) return;
     const now = Date.now();
     restarts = restarts.filter(t => now - t < 10000);
     restarts.push(now);
-    const delay = restarts.length > 5 ? 1000 : 50;
-    setTimeout(() => { if (recWant && !recPaused) safeStart(); }, delay);
-    updateCounts();
+    setTimeout(() => { if (recWant && !recPaused) safeStart(); }, restarts.length > 5 ? 1000 : 50);
   };
   return r;
 }
-function safeStart() {
-  try { rec.start(); } catch (err) { note("rec_start_error", { name: err.name, msg: err.message }); }
+function safeStart() { try { rec.start(); } catch (err) { note("rec_start_error", { msg: err.message }); } }
+function startRec() { rec = makeRec(); recWant = true; recPaused = false; restarts = []; safeStart(); }
+function stopRec() { recWant = false; if (rec) { try { rec.abort(); } catch (_) {} } rec = null; }
+function pauseRec() { if (!rec || recPaused) return; recPaused = true; try { rec.abort(); } catch (_) {} }
+function resumeRec() { if (!rec || !recPaused) return; recPaused = false; if (recWant) safeStart(); }
+$("hp").checked = settings.hp;
+$("hp").addEventListener("change", e => { settings.hp = e.target.checked; save(); if (settings.hp) resumeRec(); });
+
+// ---------- camera mode: subtitle box ----------
+const video = $("video"), stage = $("stage"), box = $("box");
+let camStream = null, camOpen = false;
+function drawBox() {
+  const c = settings.crop;
+  Object.assign(box.style, { top: c.top * 100 + "%", left: c.left * 100 + "%", width: c.width * 100 + "%", height: c.height * 100 + "%" });
 }
-function startRec(mode) {
-  if (!SR) {
-    setStatus(mode === "loop" ? $("loopStatus") : $("recStatus"), "bad",
-      "เบราว์เซอร์นี้ไม่มีตัวฟังเสียง" + (standalone ? " — ลองเปิดใน Safari แทนหน้าโฮม" : ""));
-    note("rec_missing", { standalone });
+function fixCrop(c) {
+  const MIN = 0.06, cl = (v, a, b) => Math.min(b, Math.max(a, v));
+  const width = cl(c.width, MIN, 1), height = cl(c.height, MIN, 1);
+  return { width, height, left: cl(c.left, 0, 1 - width), top: cl(c.top, 0, 1 - height) };
+}
+let drag = null;
+stage.addEventListener("pointerdown", e => {
+  const r = stage.getBoundingClientRect(), c = settings.crop;
+  const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  const ex = 26 / r.width, ey = 26 / r.height;
+  const L = c.left, R = c.left + c.width, Tp = c.top, B = c.top + c.height;
+  if (x < L - ex || x > R + ex || y < Tp - ey || y > B + ey) return;
+  const edges = { l: Math.abs(x - L) < ex, r: Math.abs(x - R) < ex, t: Math.abs(y - Tp) < ey, b: Math.abs(y - B) < ey };
+  drag = { id: e.pointerId, x, y, c: { ...c }, edges, move: !(edges.l || edges.r || edges.t || edges.b), r };
+  stage.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+stage.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = (e.clientX - drag.r.left) / drag.r.width - drag.x, dy = (e.clientY - drag.r.top) / drag.r.height - drag.y;
+  let { left, top, width, height } = drag.c;
+  if (drag.move) { left += dx; top += dy; }
+  else {
+    if (drag.edges.l) { left += dx; width -= dx; }
+    if (drag.edges.r) width += dx;
+    if (drag.edges.t) { top += dy; height -= dy; }
+    if (drag.edges.b) height += dy;
+  }
+  settings.crop = fixCrop({ left, top, width, height });
+  drawBox();
+});
+const endDrag = e => { if (drag && e.pointerId === drag.id) { drag = null; save(); note("box", settings.crop); parser.reset(); } };
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", endDrag);
+$("resetBox").addEventListener("click", () => { settings.crop = { ...DEFAULT_CROP }; save(); drawBox(); parser.reset(); });
+
+video.addEventListener("loadedmetadata", () => {
+  stage.style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
+  facts.camera = video.videoWidth + "x" + video.videoHeight;
+  note("camera_size", { w: video.videoWidth, h: video.videoHeight });
+});
+async function openCamera() {
+  if (camOpen) return true;
+  try {
+    if (DEBUG_VIDEO) {
+      video.srcObject = null; video.src = DEBUG_VIDEO; video.loop = true;
+    } else {
+      camStream = await navigator.mediaDevices.getUserMedia({ audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      video.srcObject = camStream;
+      const tr = camStream.getVideoTracks()[0];
+      facts.cameraLabel = tr.label;
+      tr.addEventListener("ended", () => { note("camera_ended", {}); camOpen = false; });
+    }
+    await video.play();
+    camOpen = true;
+    $("camEmpty").hidden = true;
+    $("camBtn").textContent = "ปิดกล้อง";
+    note("camera_on", { debug: !!DEBUG_VIDEO });
+    getOcr();   // start loading the reader while the user aims
+    return true;
+  } catch (err) {
+    note("camera_error", { name: err.name, msg: err.message });
+    setStatus("bad", "เปิดกล้องไม่ได้: " + err.name +
+      (err.name === "NotAllowedError" ? " — กด aA บนแถบ Safari → การตั้งค่าเว็บไซต์ → กล้อง → อนุญาต" : ""));
     return false;
   }
-  stopRec();
-  rec = makeRec();
-  recMode = mode; recWant = true; recPaused = false; restarts = [];
-  safeStart();
-  return true;
 }
-function stopRec() {
-  recWant = false;
-  if (rec) { try { rec.abort(); } catch (_) {} }
-  rec = null;
+function closeCamera() {
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; camOpen = false;
+  video.pause(); video.removeAttribute("src"); video.srcObject = null;
+  $("camEmpty").hidden = false;
+  $("camBtn").textContent = "เปิดกล้อง";
 }
-function pauseRec() {
-  if (!rec || recPaused) return;
-  recPaused = true;
-  try { rec.abort(); } catch (_) {}
-  note("rec_pause", {});
-}
-function resumeRec() {
-  if (!rec || !recPaused) return;
-  recPaused = false;
-  note("rec_resume", {});
-  if (recWant) safeStart();
-}
-function updateCounts() {
-  const txt = "ประโยค " + finals + " · เริ่มใหม่ " + log.filter(e => e.kind === "rec_start").length + " ครั้ง";
-  $("recCount").textContent = recMode === "text" ? txt : "";
-}
-
-function onFinal(text, confidence) {
-  finals++;
-  note("rec_final", { text, conf: confidence ? +confidence.toFixed(2) : null, mode: recMode });
-  updateCounts();
-  if (recMode === "text") {
-    const box = $("recFinal");
-    box.textContent = (text + "\n" + box.textContent).split("\n").slice(0, 6).join("\n");
-    $("recInterim").textContent = "…";
-  } else if (recMode === "loop") {
-    $("loopEng").textContent = text;
-    dubLine(text);
-  }
-}
-
-$("recBtn").addEventListener("click", () => {
-  if (recWant && recMode === "text") {
-    stopRec();
-    $("recBtn").textContent = "เริ่มฟัง"; $("recBtn").className = "main";
-    setStatus($("recStatus"), "", "หยุดฟังแล้ว");
-    return;
-  }
-  stopLoop();
-  finals = 0;
-  if (startRec("text")) {
-    $("recBtn").textContent = "หยุดฟัง"; $("recBtn").className = "stop";
-    setStatus($("recStatus"), "ok", "กำลังฟัง… เปิดเสียงพูดภาษาอังกฤษ");
-  }
+$("camBtn").addEventListener("click", () => {
+  if (camOpen) { if (running) stop(); closeCamera(); } else openCamera();
 });
 
-// ---------- 4. full loop ----------
-const cache = new Map();
-let busy = false, waiting = null, wake = null;
-let loopLines = 0, lags = [];
-async function translate(text) {
-  if (cache.has(text)) return cache.get(text);
-  const url = "https://api.mymemory.translated.net/get?langpair=en|th&q=" + encodeURIComponent(text.slice(0, 450));
+// ---------- subtitle reader (Tesseract.js, runs on the phone) ----------
+const TESS = "https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+let ocrPromise = null;
+function getOcr() {
+  if (ocrPromise) return ocrPromise;
   const t = Date.now();
-  const res = await fetch(url);
-  const js = await res.json();
-  const th = js && js.responseData && js.responseData.translatedText;
-  note("translate", { ms: Date.now() - t, status: js.responseStatus, quotaFinished: js.quotaFinished });
-  if (!th || js.responseStatus !== 200) throw new Error(js.responseDetails || "translate failed");
-  cache.set(text, th);
-  return th;
+  ocrPromise = new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = TESS; s.onload = ok; s.onerror = () => fail(new Error("โหลดตัวอ่านซับไม่ได้ — เช็กเน็ต"));
+    document.head.appendChild(s);
+  }).then(() => Tesseract.createWorker("eng", 1, {
+    logger: m => {
+      if (m.status && m.progress != null && m.status !== "recognizing text" && !running && settings.source === "camera")
+        setStatus("", "กำลังโหลดตัวอ่านซับ (ครั้งแรก ~5 MB)… " + Math.round(m.progress * 100) + "%");
+    },
+  })).then(async w => {
+    await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
+    note("ocr_ready", { ms: Date.now() - t });
+    if (!running && settings.source === "camera") setStatus("ok", "ตัวอ่านซับพร้อมแล้ว");
+    return w;
+  }).catch(err => { ocrPromise = null; note("ocr_load_error", { msg: err.message }); throw err; });
+  return ocrPromise;
 }
-async function dubLine(text) {
-  if (busy) {               // queue of one, like the Android app
-    if (waiting) note("line_skipped", { text: waiting.text });
-    waiting = { text, at: Date.now() };
-    return;
+
+let BAND_H = 240;     // enlarge the box to about this many pixels tall before reading
+const band = document.createElement("canvas");
+const bctx = band.getContext("2d", { willReadFrequently: true });
+/** Cut the box out of the current video frame, enlarged, grey, dark text on white. */
+function grabBand(src = video) {
+  const vw = src.videoWidth || src.naturalWidth, vh = src.videoHeight || src.naturalHeight;
+  if (!vw || !vh) return null;
+  const c = settings.crop;
+  const sx = c.left * vw, sy = c.top * vh, sw = c.width * vw, sh = c.height * vh;
+  const scale = Math.min(4, Math.max(1, BAND_H / sh), 2400 / sw);
+  const W = Math.round(sw * scale), H = Math.round(sh * scale);
+  band.width = W; band.height = H;
+  bctx.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
+  const img = bctx.getImageData(0, 0, W, H), d = img.data, n = W * H;
+  // Subtitles are text brighter than what is right around it (an outline, a box, or the picture):
+  // keep the pixels clearly brighter than their neighbourhood, as black on white. Flat bright
+  // picture areas drop out. Chosen on the test video over plain grey, inverted and thresholded.
+  const g = new Float32Array(n);
+  for (let i = 0, j = 0; j < n; i += 4, j++) g[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+  const S = new Float64Array((W + 1) * (H + 1));       // summed-area table, for the local mean
+  for (let y = 0; y < H; y++) {
+    let row = 0;
+    for (let x = 0; x < W; x++) { row += g[y * W + x]; S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + row; }
   }
-  busy = true;
-  const heardAt = Date.now();
-  try {
-    const th = await translate(text);
-    $("loopThai").textContent = th;
-    if (!$("hp").checked) pauseRec();      // speaker: stop listening while speaking
-    await new Promise(done => speakThai(th, () => {
-      const lag = (Date.now() - heardAt) / 1000;
-      lags.push(lag); loopLines++;
-      $("loopStats").textContent = loopLines + " ประโยค · " + lag.toFixed(1) + " วิ";
-      note("dub", { lagS: +lag.toFixed(2) });
-    }, done));
-  } catch (err) {
-    setStatus($("loopStatus"), "warn", "แปลไม่ได้: " + err.message);
-    note("dub_error", { msg: err.message });
+  const r = Math.max(3, Math.round(3 * scale)), K = 15;
+  for (let y = 0; y < H; y++) {
+    const y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+    for (let x = 0; x < W; x++) {
+      const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1);
+      const mean = (S[y1 * (W + 1) + x1] - S[y0 * (W + 1) + x1] - S[y1 * (W + 1) + x0] + S[y0 * (W + 1) + x0]) / ((y1 - y0) * (x1 - x0));
+      const j = y * W + x, v = g[j] - mean > K ? 0 : 255;
+      d[j * 4] = d[j * 4 + 1] = d[j * 4 + 2] = v;
+    }
   }
-  if (!$("hp").checked) setTimeout(resumeRec, 250);
-  busy = false;
-  if (waiting) { const w = waiting; waiting = null; dubLine(w.text); }
+  bctx.putImageData(img, 0, 0);
+  return band;
 }
+/** Words Tesseract is fairly sure of, line by line, top to bottom, joined. */
+function cleanRead(data) {
+  const out = [];
+  for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) {
+    const words = (l.words || []).filter(w => w.confidence >= 60 && /[A-Za-z0-9]/.test(w.text)).map(w => w.text);
+    const text = words.join(" ").replace(/[|_~`^{}\[\]<>\\@#$%*=+]/g, " ").replace(/\s+/g, " ").trim();
+    if ((text.match(/[A-Za-z]/g) || []).length >= 3) out.push(text);
+  }
+  return out.join(" ");
+}
+
+// Port of the Android app's SubtitleParser: each subtitle once, however the reads flicker.
+const parser = (() => {
+  const NAME_TAG = /^[^\s:]{1,14}\s?:\s*/, NOT_WORD = /[^\p{L}\p{N}]+/gu;
+  const SPEAKER = /^([A-Z][A-Z0-9 .'\-]{0,19}?)\s*:\s*(.+)$/;
+  const key = t => t.replace(NAME_TAG, "").toLowerCase().replace(NOT_WORD, "");
+  function lev(a, b, limit) {
+    if (a === b) return 0;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i), cur = new Array(b.length + 1);
+    for (let i = 1; i <= a.length; i++) {
+      cur[0] = i; let rowMin = i;
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (cur[j] < rowMin) rowMin = cur[j];
+      }
+      if (rowMin > limit) return limit + 1;
+      [prev, cur] = [cur, prev];
+    }
+    return prev[b.length];
+  }
+  const same = (x, y) => {
+    if (x === y) return true;
+    const limit = Math.max(2, Math.floor(Math.max(x.length, y.length) * 0.35));
+    return Math.abs(x.length - y.length) <= limit && lev(x, y, limit) <= limit;
+  };
+  // Unlike the Android reader, a half-read of a line over a busy picture is common here, so a line is
+  // spoken only once two reads in a row agree: costs one read (~0.3 s), drops most stray half-reads.
+  let reads = [], emptySince = null, spoken = false;
+  return {
+    accept(raw, now) {
+      const text = raw.replace(/\s+/g, " ").trim();
+      if (text.length < 3) {
+        if (emptySince == null) emptySince = now;
+        if (now - emptySince >= 1000) { reads = []; spoken = false; }
+        return null;
+      }
+      emptySince = null;
+      const k = key(text);
+      if (k.length < 3) return null;
+      const seen = reads.some(r => same(r, k));
+      if (!seen) { reads = []; spoken = false; }
+      reads.push(k);
+      if (reads.length > 12) reads.shift();
+      if (!seen || spoken) return null;
+      spoken = true;
+      const m = text.match(SPEAKER);
+      if (m && /[A-Za-z]/.test(m[1])) return { speaker: m[1].trim(), text: m[2].trim(), raw: text };
+      return { speaker: null, text, raw: text };
+    },
+    reset() { reads = []; emptySince = null; spoken = false; },
+  };
+})();
+
+let ocrStats = [], lastTextAt = 0, camLoopId = 0;
+async function cameraLoop(id) {
+  const worker = await getOcr();
+  setStatus("ok", "กำลังอ่านซับ — ครั้งแรกอาจช้าหน่อย");
+  while (running && id === camLoopId) {
+    const t0 = performance.now(), seenAt = Date.now();
+    if (!camOpen || video.readyState < 2) { await sleep(300); if (!camOpen && running) await openCamera(); continue; }
+    const img = grabBand();
+    if (!img) { await sleep(200); continue; }
+    let text = "";
+    try {
+      const { data } = await worker.recognize(img, {}, { blocks: true });
+      text = cleanRead(data);
+    } catch (err) { note("ocr_error", { msg: String(err && err.message || err) }); await sleep(500); continue; }
+    const ms = Math.round(performance.now() - t0);
+    ocrStats.push(ms); if (ocrStats.length > 50) ocrStats.shift();
+    if (!running || id !== camLoopId) break;
+    if (text) { lastTextAt = Date.now(); $("lastRead").textContent = "อ่านได้ล่าสุด: " + text; }
+    const sub = parser.accept(text, Date.now());
+    if (sub) {
+      note("subtitle", { raw: sub.raw, speaker: sub.speaker, ocrMs: ms, at: +((seenAt - T0) / 1000).toFixed(2) });
+      heard(sub.text, seenAt, sub);
+    }
+    if (Date.now() - startedAt > 20000 && Date.now() - lastTextAt > 20000)
+      setStatus("warn", "ยังไม่เห็นตัวหนังสือในกรอบ — เปิดซับอังกฤษในเกม แล้วลากกรอบให้ครอบซับ");
+    else if ($("status").classList.contains("warn") && Date.now() - lastTextAt < 1000) setStatus("ok", "กำลังอ่านซับ");
+    await sleep(Math.max(0, 250 - (performance.now() - t0)));
+  }
+}
+
+// ---------- start / stop ----------
+let startedAt = 0;
 async function holdScreen() {
-  if (!facts.wakeLock) { note("wakelock", { ok: false, why: "missing" }); return; }
-  try {
-    wake = await navigator.wakeLock.request("screen");
-    note("wakelock", { ok: true });
-    wake.addEventListener("release", () => note("wakelock_released", {}));
-  } catch (err) { note("wakelock", { ok: false, why: err.name }); }
+  if (!facts.wakeLock) return;
+  try { wake = await navigator.wakeLock.request("screen"); } catch (err) { note("wakelock_error", { why: err.name }); }
 }
-document.addEventListener("visibilitychange", () => {
-  note("visibility", { state: document.visibilityState });
-  if (document.visibilityState === "visible" && recMode === "loop" && recWant) holdScreen();
-});
-function stopLoop() {
-  if (recMode !== "loop") return;
+async function start() {
+  // iOS lets a page speak only after a tap: say something silent now, so later lines can play.
+  if (facts.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
+  lines = 0; lags = []; busy = false; waiting = null; ocrStats = [];
+  $("statLines").textContent = "0"; $("statLag").textContent = "—";
+  $("eng").textContent = "…"; $("thai").textContent = "";
+  parser.reset();
+  if (settings.source === "camera") {
+    if (!(await openCamera())) return;
+    running = true; startedAt = Date.now(); lastTextAt = 0;
+    cameraLoop(++camLoopId).catch(err => { setStatus("bad", err.message); stop(); });
+  } else {
+    if (!SR) return setStatus("bad", "Safari นี้ไม่มีตัวฟังเสียง" + (facts.standalone ? " — ลองเปิดใน Safari แทนหน้าโฮม" : ""));
+    running = true; startedAt = Date.now();
+    startRec();
+    setStatus("ok", settings.hp ? "กำลังฟัง — ฟังตลอด (หูฟัง)" : "กำลังฟัง — หยุดฟังตอนพูดไทย");
+  }
+  holdScreen();
+  note("start", { source: settings.source, hp: settings.hp });
+  showRunning();
+}
+function stop() {
+  if (!running) return;
+  running = false; camLoopId++;
   stopRec();
   speechSynthesis.cancel();
   if (wake) { wake.release().catch(() => {}); wake = null; }
-  $("loopBtn").textContent = "เริ่มพากย์"; $("loopBtn").className = "main";
-  setStatus($("loopStatus"), "", "หยุดพากย์แล้ว");
-  const sorted = lags.slice().sort((a, b) => a - b);
-  if (sorted.length) note("loop_summary", { lines: loopLines, medianLagS: +sorted[sorted.length >> 1].toFixed(2) });
-  recMode = null;
+  const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+  note("stop", { lines, medianLagS: med(lags), medianOcrMs: med(ocrStats) });
+  setStatus("", "หยุดแล้ว");
+  showRunning();
 }
-$("loopBtn").addEventListener("click", () => {
-  if (recMode === "loop") return stopLoop();
-  if (recMode === "text") { stopRec(); $("recBtn").textContent = "เริ่มฟัง"; $("recBtn").className = "main"; }
-  // iOS only lets a page speak after a tap: say something short now, so later lines can play.
-  // Silent, so the recogniser has nothing to hear.
-  if (facts.speechSynthesis) {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(" ");
-    u.volume = 0;
-    speechSynthesis.speak(u);
-  }
-  loopLines = 0; lags = []; busy = false; waiting = null;
-  if (startRec("loop")) {
-    holdScreen();
-    $("loopBtn").textContent = "หยุดพากย์"; $("loopBtn").className = "stop";
-    setStatus($("loopStatus"), "ok", $("hp").checked ? "กำลังพากย์ — ฟังตลอด (หูฟัง)" : "กำลังพากย์ — หยุดฟังตอนพูด (ลำโพง)");
-  }
+function showRunning() {
+  $("go").textContent = running ? "หยุด" : "เริ่มพากย์";
+  $("go").className = running ? "stop" : "main";
+  setChip(running ? "on" : "", running ? (settings.source === "camera" ? "กำลังอ่านซับ" : "กำลังฟัง") : "พร้อม");
+  $("srcMic").disabled = $("srcCam").disabled = running;
+}
+$("go").addEventListener("click", () => running ? stop() : start());
+document.addEventListener("visibilitychange", () => {
+  note("visibility", { state: document.visibilityState });
+  if (document.visibilityState === "visible" && running) holdScreen();
+  if (document.visibilityState === "hidden" && running) setChip("warn", "ต้องเปิดหน้านี้ค้างไว้");
+  else if (running) showRunning();
 });
-$("hp").addEventListener("change", e => note("headphones_switch", { on: e.target.checked }));
 
-// ---------- 5. report ----------
+// ---------- source ----------
+function setSource(s) {
+  if (running) return;
+  settings.source = s; save();
+  $("srcMic").classList.toggle("on", s === "mic");
+  $("srcCam").classList.toggle("on", s === "camera");
+  $("camCard").hidden = s !== "camera";
+  $("micCard").hidden = s !== "mic";
+  $("lagLabel").textContent = s === "camera" ? "เห็นซับ → เสียงไทย" : "ฟังจบ → เสียงไทย";
+  $("srcNote").textContent = s === "camera"
+    ? "ตั้งมือถือให้กล้องหลังหันเข้าทีวี แอปอ่านซับอังกฤษในกรอบส้ม แล้วพูดไทย ไมค์ไม่ได้ใช้ เสียงไทยจึงดังเต็มที่"
+    : "แอปฟังเสียงทีวีด้วยไมค์ แล้วพูดไทย ถ้าไม่ใส่หูฟัง จะหยุดฟังตอนพูดไทย";
+  if (s === "mic") { closeCamera(); setStatus("", ""); }
+}
+$("srcMic").addEventListener("click", () => setSource("mic"));
+$("srcCam").addEventListener("click", () => setSource("camera"));
+
+// ---------- problem report ----------
 function reportText() {
-  return JSON.stringify({ app: "gamethaidub-web-test", v: "0.1", at: new Date().toISOString(), facts, answers, log }, null, 1);
+  return JSON.stringify({ app: "gamethaidub-web", v: "0.2", at: new Date().toISOString(),
+    settings: { ...settings, voice: settings.voice || null }, facts, log }, null, 1);
 }
-function renderReport() {
-  if (renderPending) return;
-  renderPending = true;
-  setTimeout(() => { renderPending = false; $("report").value = reportText(); }, 100);
-}
-$("copyBtn").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText(reportText()); setStatus($("shareStatus"), "ok", "คัดลอกแล้ว — วางในแชตได้เลย"); }
-  catch (_) { $("report").select(); setStatus($("shareStatus"), "warn", "กดค้างที่กล่องด้านล่าง แล้วเลือกคัดลอก"); }
-});
-$("shareBtn").addEventListener("click", async () => {
+$("reportBtn").addEventListener("click", async () => {
   const text = reportText();
-  if (navigator.share) {
-    try {
+  try {
+    if (navigator.share) {
       const file = new File([text], "thaidub-report.json", { type: "application/json" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: "Thaidub report" });
       else await navigator.share({ title: "Thaidub report", text });
-      setStatus($("shareStatus"), "ok", "ส่งแล้ว");
-    } catch (err) { if (err.name !== "AbortError") setStatus($("shareStatus"), "warn", "ส่งไม่ได้ — กดคัดลอกแทน"); }
-  } else $("copyBtn").click();
+      return;
+    }
+    await navigator.clipboard.writeText(text);
+    $("reportBtn").textContent = "คัดลอกรายงานแล้ว — วางในแชตได้เลย";
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    $("report").hidden = false; $("report").value = text; $("report").select();
+    $("reportBtn").textContent = "กดค้างที่กล่อง แล้วเลือกคัดลอก";
+  }
 });
-renderReport();
+
+drawBox();
+setSource(settings.source);
+if (settings.source === "camera" && DEBUG_VIDEO) openCamera();
+window.__thaidub = { log, facts, settings, parser };   // for testing
 </script>
 </body>
 </html>
