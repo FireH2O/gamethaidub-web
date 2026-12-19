@@ -44,6 +44,31 @@ reader's loading %), ignores a second tap while starting, and gives every step a
 subtitle reader 2 min, translation 8 s, Thai reading 6 s, a voice piece 12 s. A step that fails or hangs shows
 why on the screen ("เริ่มไม่ได้: …" / "เกิดข้อผิดพลาด: …") and in the problem report, instead of nothing happening.
 
+**Shorter wait for the translation (v0.8).** Translating (MyMemory, over the internet) is most of the wait from
+subtitle to Thai voice (~0.75 s of ~1 s with the iPhone voice). The page now opens the connection to the
+translator at Start and keeps it open while dubbing (a HEAD request, not counted in the quota): the first line
+is ~0.25 s quicker. Translations are kept on the phone (the last 800 lines, `localStorage` "thaidub_tr"), so a
+line seen again (a replayed mission or cutscene) needs no network: on the test video those lines started in
+0.7–1.1 s instead of 1.5–2.3 s. Google's free translator was tried and was slower here (1.1–1.2 s).
+In camera mode the subtitle reader now loads (and runs once on a blank picture, as its first run is slow) when the
+page opens, not after เริ่มพากย์: Start only opens the camera, and reading begins ~0.1 s after the tap on a PC.
+
+**Out of memory on an iPhone (fixed in v0.8).** An iPhone report (iOS 18.7, v0.6) showed the subtitle reader
+failing at every Start with "no available backend found … RangeError: Out of memory": the Som/Bankky voice
+(two workers) was loaded first, and the reader asked for 4 threads. Now: the reader runs on 1 thread on iPhones;
+in camera mode it loads before the voice; and if it still runs out of memory, the voice is unloaded, the reader
+loaded, then the voice tried again (if that fails, the iPhone voice is used). A failed reader now says so on the
+screen ("อ่านซับไม่ได้: …") instead of being replaced by "หยุดแล้ว". Test: `?oomtest=1` fakes the error once.
+
+The root cause (research: `../reports/iPhone Safari wasm memory limits.md`): onnxruntime-web's start-up file
+always creates a shared WebAssembly memory that may grow to 4 GiB. Safari on iOS 18 gives a tab 3 "fast memory"
+slots (4 GiB each), shared with its workers; once Pyodide and the voice hold them, a 4 GiB shared memory needs a
+contiguous 4 GiB block that is not there. So `ort/ort-wasm-simd-threaded.mjs` is our copy of the 1.31.1 file with
+the limit set to 512 MiB (8192 pages; the .wasm still comes from the CDN). Measured on a PC: the reader uses 36 MB
+after loading, 63 MB at most on the test video, 90 MB on the largest pictures it can get (1280×320 finder,
+3200-px line). Its memory pools are off (`enableCpuMemArena`/`enableMemPattern` false). After unloading the voice,
+the reader is tried again after 1.2 s and 3 s (an iPhone may take a moment to give memory back).
+
 **Male and female characters.** In camera mode the subtitle's name picks the voice: `JASON: …` Bankky,
 `LUCIA: …` Som (same name rules as the Android app's `Cast.kt`); tap a name under Voice settings to switch it.
 Lines with no name use the main voice. Polite particles follow the voice (ครับ / ค่ะ).

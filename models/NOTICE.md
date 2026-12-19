@@ -17,3 +17,9 @@ From PaddleOCR (https://github.com/PaddlePaddle/PaddleOCR), Apache License 2.0, 
 - `tts/reader/reader.zip`, `tts/reader-worker.js`: the model's Thai reader (FireH2O, all rights reserved, see
   `tts/CODE_LICENSE`), with parts of PyThaiNLP (Apache-2.0), FastThaiG2P (Apache-2.0) and the CMU Pronouncing
   Dictionary data (BSD-style); their licences are inside the zip.
+
+## Subtitle reader start-up file (ort/)
+
+`ort/ort-wasm-simd-threaded.mjs` is onnxruntime-web 1.31.1's `dist/ort-wasm-simd-threaded.mjs` (MIT License,
+Copyright (c) Microsoft Corporation; `ort/LICENSE`), changed so its memory may grow to 512 MiB instead of 4 GiB
+(iPhones refuse the 4 GiB block next to the Thai voice). The rest of onnxruntime-web is loaded from jsDelivr.
