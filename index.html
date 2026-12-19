@@ -73,6 +73,9 @@
   .box i:nth-child(3) { left: -9px; bottom: -9px; } .box i:nth-child(4) { right: -9px; bottom: -9px; }
   .read { font: 13px/1.4 ui-monospace, Menlo, monospace; color: var(--grey); margin-top: 8px; min-height: 18px;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .castRow { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .castRow button { min-width: 96px; }
+  .castRow button.on { background: var(--accent); color: #000; }
   details summary { cursor: pointer; font-weight: 600; list-style: none; }
   details summary::-webkit-details-marker { display: none; }
   details summary::after { content: " ▾"; color: var(--grey); }
@@ -136,12 +139,21 @@
   <section class="card">
     <details>
       <summary>ตั้งค่าเสียง <span class="en">Voice settings</span></summary>
-      <div class="row"><select id="voicePick"></select></div>
+      <p class="note" style="margin-top:12px">เสียงผู้หญิง <span class="en">Female voice</span></p>
+      <div class="row" style="margin-top:4px"><select id="voicePick"></select><button class="small" id="sayF">ทดสอบ</button></div>
+      <p class="note">เสียงผู้ชาย <span class="en">Male voice</span></p>
+      <div class="row" style="margin-top:4px"><select id="voicePickM"></select><button class="small" id="sayM">ทดสอบ</button></div>
+      <p class="note">iPhone มักมีเสียงไทยแค่เสียงผู้หญิง ถ้าเสียงผู้ชายเป็นเสียงเดียวกัน แอปจะทำให้ทุ้มลงเป็นเสียงผู้ชาย</p>
+      <p class="note" style="margin-top:14px">บรรทัดที่ไม่มีชื่อตัวละคร ใช้เสียง</p>
+      <div class="seg" style="margin-top:6px"><button id="mainF">ผู้หญิง</button><button id="mainM">ผู้ชาย</button></div>
+      <label class="row"><input type="checkbox" id="byName"> เลือกเสียงชาย/หญิงจากชื่อในซับ (โหมดกล้อง)</label>
+      <p class="note">ซับ "JASON: …" พากย์เสียงผู้ชาย "LUCIA: …" พากย์เสียงผู้หญิง ชื่อที่แอปไม่รู้จักใช้เสียงด้านบน
+        แตะปุ่มข้างชื่อเพื่อสลับ</p>
+      <div id="castList"></div>
       <div class="row" style="gap:6px">
         <span class="en" style="width:100%">ความเร็วเสียง <span id="rateVal">1.0</span>×</span>
         <input type="range" id="rate" min="0.6" max="1.8" step="0.05" value="1.1">
       </div>
-      <div class="row"><button class="small" id="sayBtn">ทดสอบเสียง</button></div>
       <p class="note">ถ้าไม่มีเสียงไทย: การตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย แล้วโหลด</p>
     </details>
   </section>
@@ -149,7 +161,7 @@
   <div class="foot">
     <button id="reportBtn">ส่งรายงานปัญหา</button>
     <textarea id="report" readonly hidden></textarea>
-    <p class="note">GameThaidub เว็บ v0.3 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
+    <p class="note">GameThaidub เว็บ v0.4 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
       · โหมดไมค์: ตัวฟังของ Safari อาจส่งเสียงไป Apple · โหมดกล้อง: ภาพไม่ออกจากเครื่อง</p>
   </div>
 </main>
@@ -173,8 +185,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
 const DEFAULT_CROP = { top: 0.70, height: 0.20, left: 0.08, width: 0.84 };
-const settings = Object.assign({ source: "camera", voice: "", rate: 1.1, hp: false, crop: DEFAULT_CROP },
-  JSON.parse(localStorage.getItem("thaidub") || "{}"));
+const settings = Object.assign({ source: "camera", voice: "", voiceM: "", main: "F", byName: true, cast: {},
+  rate: 1.1, hp: false, crop: DEFAULT_CROP }, JSON.parse(localStorage.getItem("thaidub") || "{}"));
 function save() { localStorage.setItem("thaidub", JSON.stringify(settings)); }
 
 // ---------- environment ----------
@@ -194,11 +206,13 @@ function loadVoices() {
   const all = speechSynthesis.getVoices();
   thaiVoices = all.filter(v => /^th/i.test(v.lang));
   facts.thaiVoices = thaiVoices.map(v => v.name + (v.localService ? " (local)" : " (network)"));
-  const sel = $("voicePick");
-  sel.innerHTML = "";
-  if (!thaiVoices.length) sel.add(new Option(all.length ? "ไม่พบเสียงไทย — ใช้เสียงเริ่มต้น" : "กำลังโหลดเสียง…", ""));
-  thaiVoices.forEach(v => sel.add(new Option(v.name + (v.localService ? "" : " (เน็ต)"), v.name)));
-  if (settings.voice && thaiVoices.some(v => v.name === settings.voice)) sel.value = settings.voice;
+  for (const [id, key] of [["voicePick", "voice"], ["voicePickM", "voiceM"]]) {
+    const sel = $(id);
+    sel.innerHTML = "";
+    if (!thaiVoices.length) sel.add(new Option(all.length ? "ไม่พบเสียงไทย — ใช้เสียงเริ่มต้น" : "กำลังโหลดเสียง…", ""));
+    thaiVoices.forEach(v => sel.add(new Option(v.name + (v.localService ? "" : " (เน็ต)"), v.name)));
+    if (settings[key] && thaiVoices.some(v => v.name === settings[key])) sel.value = settings[key];
+  }
 }
 if (facts.speechSynthesis) {
   loadVoices();
@@ -207,18 +221,92 @@ if (facts.speechSynthesis) {
   const poll = setInterval(() => { loadVoices(); if (thaiVoices.length || ++tries > 10) clearInterval(poll); }, 500);
 }
 $("voicePick").addEventListener("change", e => { settings.voice = e.target.value; save(); });
+$("voicePickM").addEventListener("change", e => { settings.voiceM = e.target.value; save(); });
+function showMain() { $("mainF").classList.toggle("on", settings.main !== "M"); $("mainM").classList.toggle("on", settings.main === "M"); }
+$("mainF").addEventListener("click", () => { settings.main = "F"; save(); showMain(); renderCast(); });
+$("mainM").addEventListener("click", () => { settings.main = "M"; save(); showMain(); renderCast(); });
+$("byName").checked = settings.byName;
+$("byName").addEventListener("change", e => { settings.byName = e.target.checked; save(); renderCast(); });
+
+// ---------- who speaks: male or female voice (same rules as the Android app's Cast.kt) ----------
+const CAST_M = "JASON CAL BOOBIE BOOBIEIKE DREQUAN RAUL BRIAN TOMMY VICTOR LANCE RICARDO SONNY KEN UMBERTO AVERY STEVE MARCO MAN GUY BOY DAD FATHER BROTHER SON HUSBAND BOYFRIEND GRANDPA OLDMAN YOUNGMAN PRIEST WAITER SALESMAN POLICEMAN FIREMAN BUSINESSMAN JOHN JAMES MICHAEL DAVID ROBERT WILLIAM RICHARD JOSEPH THOMAS CHARLES CHRIS CHRISTOPHER DANIEL MATTHEW ANTHONY MARK DONALD PAUL ANDREW JOSHUA KEVIN TONY GEORGE EDWARD RYAN JACOB GARY NICK NICHOLAS ERIC JONATHAN STEPHEN LARRY JUSTIN SCOTT BRANDON BENJAMIN BEN SAMUEL SAM FRANK GREGORY ALEX ALEXANDER PATRICK JACK DENNIS JERRY TYLER AARON JOSE ADAM HENRY NATHAN DOUGLAS PETER ZACHARY KYLE NOAH ETHAN JEREMY WALTER CHRISTIAN KEITH ROGER TERRY SEAN AUSTIN CARL ARTHUR LAWRENCE DYLAN JESSE JORDAN BRYAN BILLY BRUCE GABRIEL JOE LOGAN ALAN JUAN WAYNE ROY RALPH RANDY EUGENE VINCENT RUSSELL LOUIS BOBBY PHILIP JOHNNY MIKE DAN DANNY TOM JIM BOB BILL HARRY LUKE LUCA LEO MAX OSCAR OLIVER CARLOS LUIS MIGUEL PEDRO DIEGO JORGE MANNY FRANKLIN TREVOR LAMAR LESTER NIKO ROMAN CJ SWEET RYDER CLAUDE DOMINIC TONI MARTIN TIM TIMOTHY STEVEN JASPER HUGO IVAN DMITRI VIKTOR DEREK TROY MARCUS ANDRE DARNELL TERRELL TYRONE DEMETRIUS JAMAL MALIK RICO RAMON".split(" ");
+const CAST_F = "LUCIA BAELUXE ROXY REALDIMEZ MERCEDES CANDY WOMAN GIRL MOM MUM MOTHER SISTER DAUGHTER WIFE GIRLFRIEND GRANDMA OLDWOMAN YOUNGWOMAN NUN WAITRESS POLICEWOMAN BUSINESSWOMAN NURSE MARY PATRICIA JENNIFER LINDA ELIZABETH BARBARA SUSAN JESSICA SARAH KAREN LISA NANCY BETTY SANDRA MARGARET ASHLEY KIMBERLY EMILY DONNA MICHELLE CAROL AMANDA MELISSA DEBORAH STEPHANIE DOROTHY REBECCA SHARON LAURA CYNTHIA AMY KATHLEEN ANGELA SHIRLEY BRENDA EMMA ANNA PAMELA NICOLE SAMANTHA KATHERINE KATE KATIE CHRISTINE HELEN DEBRA RACHEL CAROLYN JANET MARIA CATHERINE HEATHER DIANE OLIVIA JULIE JOYCE VICTORIA RUTH VIRGINIA LAUREN KELLY CHRISTINA JOAN EVELYN JUDITH ANDREA HANNAH MEGAN CHERYL JACQUELINE MARTHA MADISON TERESA GLORIA SARA JANICE ANN ANNE KATHRYN ABIGAIL SOPHIA SOPHIE FRANCES JEAN ALICE JUDY ISABELLA JULIA GRACE AMBER DENISE DANIELLE MARILYN BEVERLY CHARLOTTE NATALIE THERESA DIANA BRITTANY DORIS KAYLA ALEXIS LORI MIA CHLOE ZOE ELLA LILY LUCY ROSE ROSA CARMEN ELENA SOFIA ISABEL VALENTINA GABRIELA CAMILA ANA JENNY JEN BETH MEG SUZY TRACEY TRACY TANISHA MOLLY PENNY NINA ELLIE TESS TINA VANESSA MONICA VERONICA ERIN PAIGE PRIYA YUKI MEI LEILA AISHA KEISHA JASMINE DESTINY BRIANNA ALYSSA".split(" ");
+const CAST = new Map([...CAST_M.map(n => [n, "M"]), ...CAST_F.map(n => [n, "F"])]);
+const TITLES = [["MADAM", "F"], ["QUEEN", "F"], ["UNCLE", "M"], ["MISS", "F"], ["LADY", "F"], ["LORD", "M"],
+  ["AUNT", "F"], ["KING", "M"], ["MRS", "F"], ["SIR", "M"], ["MR", "M"], ["MS", "F"]];
+/** The same name read a little differently (case, an O read as 0, a dot) is one name. In capitals, l is a misread I. */
+const castKey = n => ((n.match(/[A-Z]/g) || []).length >= 2 ? n.replace(/l/g, "I") : n).toUpperCase().replace(/0/g, "O").replace(/1/g, "I").replace(/5/g, "S").replace(/[^A-Z]/g, "");
+/** "M", "F", or null when the name is not known. The user's choice wins. */
+function castGender(name) {
+  if (!name) return null;
+  const k = castKey(name);
+  if (k.length < 2) return null;
+  if (settings.cast[k]) return settings.cast[k];
+  if (CAST.has(k)) return CAST.get(k);
+  for (const [p, g] of TITLES) if (k.startsWith(p) && k.length > p.length + 1) return g;
+  return null;
+}
+/** The voice for a line: the subtitle's name in camera mode, else the main voice. */
+function genderFor(speaker) {
+  if (settings.source === "camera" && settings.byName) { const g = castGender(speaker); if (g) return g; }
+  return settings.main === "M" ? "M" : "F";
+}
+/** A man says ครับ, a woman ค่ะ (คะ in a question). Whole particles only (not คะแนน). */
+const QUESTION = /(?:ไหม|มั้ย|หรือ|รึเปล่า|หรือเปล่า|อะไร|ที่ไหน|ทำไม|ยังไง|เมื่อไหร่|ใคร)\s*$/;
+function fitParticles(th, male) {
+  if (male) return th.replace(/(?:ค่ะ|คะ)(?=$|[\s?!.,…"'])/g, "ครับ");
+  return th.replace(/ครับ(?:ผม)?(?=$|[\s?!.,…"'])/g, (m, off) => {
+    const rest = th.slice(off + m.length).trimStart();
+    return rest.startsWith("?") || QUESTION.test(th.slice(0, off)) ? "คะ" : "ค่ะ";
+  });
+}
+let seenNames = [];
+function seenName(name) {
+  const k = castKey(name);
+  if (k.length < 2 || (seenNames[0] && castKey(seenNames[0]) === k)) return;
+  seenNames = [name, ...seenNames.filter(n => castKey(n) !== k)].slice(0, 12);
+  renderCast();
+}
+function renderCast() {
+  const box = $("castList");
+  const names = [...seenNames, ...Object.keys(settings.cast).filter(k => !seenNames.some(n => castKey(n) === k))].slice(0, 16);
+  box.innerHTML = "";
+  if (!names.length) { box.innerHTML = '<p class="note">ยังไม่มีชื่อ — ชื่อตัวละครจะขึ้นตรงนี้เมื่อกล้องอ่านเจอ</p>'; return; }
+  for (const name of names) {
+    const g = castGender(name);
+    const row = document.createElement("div");
+    row.className = "castRow";
+    const b = document.createElement("b");
+    b.textContent = name;
+    const btn = document.createElement("button");
+    btn.className = "small" + (g && settings.byName ? " on" : "");
+    btn.textContent = g === "M" ? "ผู้ชาย" : g === "F" ? "ผู้หญิง" : "เสียงหลัก";
+    btn.addEventListener("click", () => {
+      settings.cast[castKey(name)] = g === "M" ? "F" : "M"; // male → female → male; unknown starts at male
+      save(); renderCast();
+    });
+    row.append(b, btn);
+    box.append(row);
+  }
+}
+showMain();
+renderCast();
 $("rate").value = settings.rate;
 $("rateVal").textContent = (+settings.rate).toFixed(2);
 $("rate").addEventListener("input", e => { settings.rate = +e.target.value; $("rateVal").textContent = settings.rate.toFixed(2); save(); });
 
 /** Speak Thai; resolves when done. onStart fires when the voice starts. A timeout covers a missing end event. */
-function speakThai(text, onStart) {
+function speakThai(text, onStart, gender) {
   return new Promise(done => {
     if (!facts.speechSynthesis) { onStart && onStart(); return done(); }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "th-TH";
-    const v = thaiVoices.find(x => x.name === settings.voice) || thaiVoices[0];
+    const female = thaiVoices.find(x => x.name === settings.voice) || thaiVoices[0];
+    const male = gender === "M";
+    const v = male ? (thaiVoices.find(x => x.name === settings.voiceM) || female) : female;
     if (v) u.voice = v;
+    // The male voice is the female one unless another was picked: lower it.
+    u.pitch = male && v === female ? 0.7 : 1;
     u.rate = settings.rate;
     let started = false, finished = false;
     const finish = why => { if (finished) return; finished = true; clearTimeout(guard); if (why) note("tts_" + why, {}); done(); };
@@ -230,9 +318,13 @@ function speakThai(text, onStart) {
     speechSynthesis.speak(u);
   });
 }
-$("sayBtn").addEventListener("click", () => {
+$("sayF").addEventListener("click", () => {
   speechSynthesis.cancel();
-  speakThai("สวัสดีครับ นี่คือเสียงพากย์ไทย ขึ้นรถเร็ว เราต้องไปแล้ว");
+  speakThai("สวัสดีค่ะ นี่คือเสียงพากย์ผู้หญิง ขึ้นรถเร็ว เราต้องไปแล้ว", null, "F");
+});
+$("sayM").addEventListener("click", () => {
+  speechSynthesis.cancel();
+  speakThai("สวัสดีครับ นี่คือเสียงพากย์ผู้ชาย ขึ้นรถเร็ว เราต้องไปแล้ว", null, "M");
 });
 
 // ---------- translation ----------
@@ -281,7 +373,8 @@ async function dub(text, seenAt, meta) {
   busy = true;
   $("eng").textContent = (meta && meta.speaker ? meta.speaker + ": " : "") + text;
   try {
-    const th = await translate(text);
+    const gender = genderFor(meta && meta.speaker);
+    const th = fitParticles(await translate(text), gender === "M");
     if (!running) throw new Error("stopped");
     $("thai").textContent = th;
     if (settings.source === "mic" && !settings.hp) pauseRec();
@@ -290,8 +383,8 @@ async function dub(text, seenAt, meta) {
       lags.push(lag); lines++;
       $("statLines").textContent = lines;
       $("statLag").textContent = lag.toFixed(1) + " วิ";
-      note("dub", { text, lagS: +lag.toFixed(2) });
-    });
+      note("dub", { text, gender, lagS: +lag.toFixed(2) });
+    }, gender);
   } catch (err) {
     if (err.message !== "stopped") { setStatus("warn", "แปลไม่ได้: " + err.message); note("dub_error", { text, msg: err.message }); }
   }
@@ -647,6 +740,7 @@ async function cameraLoop(id) {
     const sub = parser.accept(text, Date.now());
     if (sub) {
       note("subtitle", { raw: sub.raw, speaker: sub.speaker, ocrMs: ms, at: +((seenAt - T0) / 1000).toFixed(2) });
+      if (sub.speaker) seenName(sub.speaker);
       heard(sub.text, seenAt, sub);
     }
     if (Date.now() - startedAt > 20000 && Date.now() - lastTextAt > 20000)
@@ -727,7 +821,7 @@ $("srcCam").addEventListener("click", () => setSource("camera"));
 
 // ---------- problem report ----------
 function reportText() {
-  return JSON.stringify({ app: "gamethaidub-web", v: "0.3", at: new Date().toISOString(),
+  return JSON.stringify({ app: "gamethaidub-web", v: "0.4", at: new Date().toISOString(),
     settings: { ...settings, voice: settings.voice || null }, facts, log }, null, 1);
 }
 $("reportBtn").addEventListener("click", async () => {

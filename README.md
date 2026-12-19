@@ -16,6 +16,12 @@ Translation is online (MyMemory, free daily quota), with one retry. Each line is
 being spoken, only the newest waiting line is kept. Keep the page open in front: iOS stops the camera, mic and
 voice when Safari is in the background. The screen is kept on while dubbing.
 
+**Male and female voices (v0.4).** In camera mode the subtitle's name picks the voice: `JASON: …` male,
+`LUCIA: …` female (same name rules as the Android app's `Cast.kt`); tap a name under Voice settings to switch
+it. Lines with no name use the main voice. Polite particles follow the voice (ครับ / ค่ะ). iPhones usually have
+only a female Thai voice, so unless another Thai voice is picked as the male one, the male voice is that voice
+pitched down (0.7). The Android app's real male voice (Bankky) cannot run in Safari.
+
 "ส่งรายงานปัญหา" shares a JSON report (device, settings, timings, read/heard text) to send back to the developer.
 
 ## Privacy
