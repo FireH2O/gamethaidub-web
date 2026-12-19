@@ -39,6 +39,11 @@ playing goes 1.25x faster (pitch kept; up to 1.5x), like the Android app's Rush;
 is re-made faster at once. On the test video (PC): subtitle → Thai voice median 2.58 s → 1.78 s, slowest 5.43 s →
 2.39 s, lines skipped 3 → 1. The Som/Bankky vs iPhone voice switch is on the main screen.
 
+**Start always answers (v0.7).** Tapping เริ่มพากย์ shows at once what it is doing ("กำลังเปิดกล้อง…", then the
+reader's loading %), ignores a second tap while starting, and gives every step a time limit: camera 20 s,
+subtitle reader 2 min, translation 8 s, Thai reading 6 s, a voice piece 12 s. A step that fails or hangs shows
+why on the screen ("เริ่มไม่ได้: …" / "เกิดข้อผิดพลาด: …") and in the problem report, instead of nothing happening.
+
 **Male and female characters.** In camera mode the subtitle's name picks the voice: `JASON: …` Bankky,
 `LUCIA: …` Som (same name rules as the Android app's `Cast.kt`); tap a name under Voice settings to switch it.
 Lines with no name use the main voice. Polite particles follow the voice (ครับ / ค่ะ).

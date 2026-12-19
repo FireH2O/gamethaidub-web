@@ -173,7 +173,7 @@
   <div class="foot">
     <button id="reportBtn">ส่งรายงานปัญหา</button>
     <textarea id="report" readonly hidden></textarea>
-    <p class="note">GameThaidub เว็บ v0.6 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
+    <p class="note">GameThaidub เว็บ v0.7 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
       · โหมดไมค์: ตัวฟังของ Safari อาจส่งเสียงไป Apple · โหมดกล้อง: ภาพไม่ออกจากเครื่อง</p>
   </div>
 </main>
@@ -192,6 +192,23 @@ function note(kind, data) {
   if (log.length > 400) log.shift();
 }
 function setStatus(cls, text) { $("status").className = "status " + (cls || ""); $("status").textContent = text; }
+// Anything that goes wrong unexpectedly: in the problem report, and on the screen while dubbing.
+window.addEventListener("error", e => {
+  note("js_error", { msg: e.message, at: (e.filename || "").split("/").pop() + ":" + e.lineno });
+  setStatus("bad", "เกิดข้อผิดพลาด: " + e.message + " — ลองกดหยุดแล้วเริ่มใหม่ หรือส่งรายงานปัญหา");
+});
+window.addEventListener("unhandledrejection", e => {
+  const msg = String(e.reason && e.reason.message || e.reason);
+  note("js_error", { msg, promise: true });
+  if (e.reason && e.reason.name === "AbortError") return;   // a line cut short by Stop
+  setStatus("bad", "เกิดข้อผิดพลาด: " + msg + " — ลองกดหยุดแล้วเริ่มใหม่ หรือส่งรายงานปัญหา");
+});
+/** The promise, or an error after `ms`: a step that hangs (a stalled download, a stopped worker) cannot stop the dub. */
+function timeLimit(promise, ms, what) {
+  let timer;
+  return Promise.race([promise, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(what + " ช้าเกิน " + ms / 1000 + " วิ")), ms); })])
+    .finally(() => clearTimeout(timer));
+}
 function setChip(cls, text) { $("chip").className = "chip " + (cls || ""); $("chip").textContent = text; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -346,6 +363,7 @@ function loadModel() {
       if (!r.ok) throw new Error("ตัวอ่านภาษาไทย: " + r.error);
       model.readerS = +((performance.now() - t0) / 1000).toFixed(2);
     });
+    readerReady.catch(() => {});   // awaited below; not an "unhandled" error meanwhile
     const { PhononTTS } = await import("./tts/vendor/phonon-tts/index.js");
     model.tts = await PhononTTS.load({ model: MODEL_FILES, voices: ["som", "male"], lang: "none", rewrites: "none",
       quant: "f32", threads: 1, onProgress: ({ file, loaded, total, cached }) => {
@@ -357,7 +375,7 @@ function loadModel() {
         showModelState();
       } });
     model.state = "reader"; showModelState();
-    await readerReady;
+    await timeLimit(readerReady, 180000, "ตัวอ่านภาษาไทย");
     model.loadS = +((performance.now() - t0) / 1000).toFixed(2);
     model.state = "ready";
     Object.assign(facts, { model: { loadS: model.loadS, readerS: model.readerS, fromCache: model.fromCache,
@@ -379,8 +397,7 @@ function showModelState() {
     ready: `เสียงส้ม/แบงค์กี้พร้อม (โหลด ${model.loadS} วิ)`,
     failed: "โหลดเสียงส้ม/แบงค์กี้ไม่สำเร็จ ใช้เสียง iPhone แทน: " + model.err,
   }[model.state];
-  if (m && running && model.state !== "ready" && model.state !== "failed" && !$("status").classList.contains("warn"))
-    setStatus("", "ระหว่างโหลดเสียงส้ม/แบงค์กี้ ใช้เสียง iPhone ไปก่อน");
+  if (m && running && model.state !== "ready" && model.state !== "failed") el.textContent += " — ระหว่างนี้ใช้เสียง iPhone";
 }
 function showEngine() {
   const m = settings.engine === "model";
@@ -448,13 +465,13 @@ function stretch(x, rate) {
  */
 async function makeVoice(text, gender, signal) {
   const t0 = performance.now();
-  const r = await askReader({ type: "read", text });
+  const r = await timeLimit(askReader({ type: "read", text }), 6000, "ตัวอ่านภาษาไทย");
   if (!r.ok) throw new Error("อ่านภาษาไทยไม่ได้: " + r.error);
   const voice = gender === "M" ? "male" : "som";
   const v = { voice, t0, readMs: Math.round(performance.now() - t0), pieces: [], madeMs: null };
   r.sentences.forEach(s => s.chunks.forEach((c, j) => {
     const gap = !v.pieces.length ? 0 : j === 0 ? 0.25 : 0.2;
-    const pcm = model.tts.synth(c, { voice, seed: model.seed++, signal });
+    const pcm = timeLimit(model.tts.synth(c, { voice, seed: model.seed++, signal }), 12000, "เสียงส้ม/แบงค์กี้");
     if (!v.pieces.length) pcm.then(() => { v.madeMs = Math.round(performance.now() - t0); }, () => {});
     pcm.catch(() => {});
     v.pieces.push({ gap, pcm });
@@ -588,8 +605,11 @@ $("sayM").addEventListener("click", () => testVoice("M"));
 const cache = new Map();
 async function translateOnce(text) {
   const url = "https://api.mymemory.translated.net/get?langpair=en|th&q=" + encodeURIComponent(text.slice(0, 450));
-  const res = await fetch(url);
-  const js = await res.json();
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+  let js;
+  try { js = await (await fetch(url, { signal: ctl.signal })).json(); }
+  catch (err) { throw new Error(err.name === "AbortError" ? "แปลช้าเกิน 8 วิ (เน็ตช้า?)" : "ต่อเน็ตไม่ได้"); }
+  finally { clearTimeout(timer); }
   const th = ((js && js.responseData && js.responseData.translatedText) || "").trim();
   if (/MYMEMORY WARNING/i.test(th) || js.quotaFinished) throw Object.assign(new Error("โควตาแปลฟรีวันนี้หมดแล้ว"), { quota: true });
   if (js.responseStatus != 200 || !th || !/[฀-๿]/.test(th)) throw new Error("แปลไม่ได้ (" + js.responseStatus + ")");
@@ -769,7 +789,7 @@ async function openCamera() {
       facts.cameraLabel = tr.label;
       tr.addEventListener("ended", () => { note("camera_ended", {}); camOpen = false; });
     }
-    await video.play();
+    await timeLimit(video.play(), 10000, "เริ่มภาพกล้อง");
     camOpen = true;
     $("camEmpty").hidden = true;
     $("camBtn").textContent = "ปิดกล้อง";
@@ -819,6 +839,7 @@ async function fetchModel(url, onBytes) {
   return buf.buffer;
 }
 function dictLines(t) { const l = t.split(/\r?\n/); if (l[l.length - 1] === "") l.pop(); return l; }
+let ocrReady = false;
 function getOcr() {
   if (ocrPromise) return ocrPromise;
   const t = Date.now();
@@ -833,7 +854,7 @@ function getOcr() {
     const TOTAL = 10.3e6; let got = 0;
     const progress = n => {
       got += n;
-      if (!running && settings.source === "camera")
+      if (settings.source === "camera")
         setStatus("", "กำลังโหลดตัวอ่านซับ (ครั้งแรก ~10 MB)… " + Math.min(99, Math.round(got / TOTAL * 100)) + "%");
     };
     const [det, rec, dict] = await Promise.all([fetchModel(MODELS.det, progress), fetchModel(MODELS.rec, progress), fetchModel(MODELS.dict, progress)]);
@@ -999,7 +1020,10 @@ const parser = (() => {
 
 let ocrStats = [], lastTextAt = 0, camLoopId = 0;
 async function cameraLoop(id) {
-  const ocr = await getOcr();
+  if (!ocrReady) setStatus("", "กำลังเตรียมตัวอ่านซับ…");
+  const ocr = await timeLimit(getOcr(), 120000, "โหลดตัวอ่านซับ");
+  ocrReady = true;
+  if (settings.engine === "model" && running) { loadModel(); showModelState(); }
   setStatus("ok", "กำลังอ่านซับ");
   while (running && id === camLoopId) {
     const t0 = performance.now(), seenAt = Date.now();
@@ -1032,16 +1056,40 @@ async function holdScreen() {
   if (!facts.wakeLock) return;
   try { wake = await navigator.wakeLock.request("screen"); } catch (err) { note("wakelock_error", { why: err.name }); }
 }
+let starting = false;
 async function start() {
+  if (starting) return;
+  starting = true;
+  $("go").disabled = true;
+  setStatus("", settings.source === "camera" ? "กำลังเปิดกล้อง…" : "กำลังเริ่ม…");
+  note("start_tap", { source: settings.source, engine: settings.engine });
+  try {
+    await startNow();
+  } catch (err) {
+    note("start_error", { msg: String(err && err.message || err) });
+    setStatus("bad", "เริ่มไม่ได้: " + (err && err.message || err) + " — ลองอีกครั้ง หรือส่งรายงานปัญหา");
+    if (running) stop();
+  } finally {
+    starting = false;
+    $("go").disabled = false;
+  }
+}
+async function startNow() {
   // iOS lets a page speak only after a tap: say something silent now, so later lines can play.
-  if (facts.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
-  if (settings.engine === "model") { audioCtx(); loadModel(); showModelState(); }
+  try {
+    if (facts.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
+  } catch (_) {}
+  if (settings.engine === "model") {
+    try { audioCtx(); } catch (err) { note("audio_error", { msg: err.message }); }
+    // Camera mode: the subtitle reader loads first, the voice after it (both at once can be too much for an iPhone).
+    if (settings.source !== "camera") { loadModel(); showModelState(); }
+  }
   lines = 0; lags = []; busy = false; waiting = null; ocrStats = [];
   $("statLines").textContent = "0"; $("statLag").textContent = "—";
   $("eng").textContent = "…"; $("thai").textContent = "";
   parser.reset();
   if (settings.source === "camera") {
-    if (!(await openCamera())) return;
+    if (!(await timeLimit(openCamera(), 20000, "เปิดกล้อง"))) return;
     running = true; startedAt = Date.now(); lastTextAt = 0;
     cameraLoop(++camLoopId).catch(err => { setStatus("bad", err.message); stop(); });
   } else {
