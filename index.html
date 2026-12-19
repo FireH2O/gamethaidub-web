@@ -124,6 +124,15 @@
     <p class="note">วางมือถือใกล้ลำโพงทีวี ตัวฟังภาษาอังกฤษของ iPhone ต้องต่อเน็ต และต้องเปิด Siri หรือ การป้อนตามคำบอก</p>
   </section>
 
+  <!-- which Thai voice -->
+  <section class="card" aria-label="เสียงพากย์">
+    <div class="seg">
+      <button id="engModel">🗣️ ส้ม / แบงค์กี้<small>เสียงพากย์ในเครื่อง</small></button>
+      <button id="engIOS">📱 เสียง iPhone<small>เสียงไทยของ iOS</small></button>
+    </div>
+    <p class="note" id="modelState"></p>
+  </section>
+
   <div class="now">
     <div class="eng" id="eng">…</div>
     <div class="thai" id="thai"></div>
@@ -139,11 +148,6 @@
   <section class="card">
     <details>
       <summary>ตั้งค่าเสียง <span class="en">Voice settings</span></summary>
-      <div class="seg" style="margin-top:12px">
-        <button id="engModel">ส้ม / แบงค์กี้<small>เสียงพากย์ในเครื่อง</small></button>
-        <button id="engIOS">เสียง iPhone<small>เสียงไทยของ iOS</small></button>
-      </div>
-      <p class="note" id="modelState"></p>
       <div class="row"><button class="small" id="sayF">ทดสอบเสียงผู้หญิง</button><button class="small" id="sayM">ทดสอบเสียงผู้ชาย</button></div>
       <div id="iosVoices">
         <p class="note" style="margin-top:12px">เสียงผู้หญิง <span class="en">Female voice</span></p>
@@ -169,7 +173,7 @@
   <div class="foot">
     <button id="reportBtn">ส่งรายงานปัญหา</button>
     <textarea id="report" readonly hidden></textarea>
-    <p class="note">GameThaidub เว็บ v0.5 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
+    <p class="note">GameThaidub เว็บ v0.6 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
       · โหมดไมค์: ตัวฟังของ Safari อาจส่งเสียงไป Apple · โหมดกล้อง: ภาพไม่ออกจากเครื่อง</p>
   </div>
 </main>
@@ -438,53 +442,105 @@ function stretch(x, rate) {
   return out.subarray(0, Math.min(end, Math.ceil(x.length / rate)));
 }
 
-/** Speak with Som or Bankky: read the Thai, make each piece and play it as soon as it is made. */
-async function speakModel(text, onStart, gender) {
-  const ctx = audioCtx(), me = ++model.line, t0 = performance.now();
+/**
+ * Read the Thai and start making its voice: returns once it is read, with a promise per piece (the engine makes
+ * them in order, in its worker). A line waiting behind the one playing is made meanwhile, so it plays at once.
+ */
+async function makeVoice(text, gender, signal) {
+  const t0 = performance.now();
   const r = await askReader({ type: "read", text });
   if (!r.ok) throw new Error("อ่านภาษาไทยไม่ได้: " + r.error);
-  const readMs = Math.round(performance.now() - t0);
-  const pieces = [];
-  r.sentences.forEach((s, i) => s.chunks.forEach((c, j) => pieces.push({ c, gap: !pieces.length ? 0 : j === 0 ? 0.25 : 0.2 })));
-  if (!pieces.length) { onStart && onStart(); return; }
   const voice = gender === "M" ? "male" : "som";
-  let at = 0, synthMs = 0, firstMs = null, last = null, audioS = 0;
-  for (const { c, gap } of pieces) {
-    if (me !== model.line) return; // cut off
-    const t1 = performance.now();
-    let pcm = await model.tts.synth(c, { voice, seed: model.seed++ });
-    synthMs += performance.now() - t1;
+  const v = { voice, t0, readMs: Math.round(performance.now() - t0), pieces: [], madeMs: null };
+  r.sentences.forEach(s => s.chunks.forEach((c, j) => {
+    const gap = !v.pieces.length ? 0 : j === 0 ? 0.25 : 0.2;
+    const pcm = model.tts.synth(c, { voice, seed: model.seed++, signal });
+    if (!v.pieces.length) pcm.then(() => { v.madeMs = Math.round(performance.now() - t0); }, () => {});
+    pcm.catch(() => {});
+    v.pieces.push({ gap, pcm });
+  }));
+  return v;
+}
+
+// While another line waits, the one playing goes faster (pitch kept), so the dub catches up (Android: Rush).
+const RUSH = 1.25, MAX_SPEED = 1.5;
+function lineSpeed(rush) {
+  const base = settings.speed || 1;
+  return rush ? Math.max(base, Math.min(base * RUSH, MAX_SPEED)) : base;
+}
+/** Stretch a piece to `speed` and put it on the audio clock at `at`. `fade`: a 4 ms fade-in (after a cut). */
+function schedule(ctx, raw, at, speed, fade) {
+  let pcm = stretch(raw, speed);
+  if (fade) { pcm = Float32Array.from(pcm); for (let i = 0; i < 96 && i < pcm.length; i++) pcm[i] *= i / 96; }
+  const buf = ctx.createBuffer(1, pcm.length, model.tts.sampleRate);
+  buf.copyToChannel(pcm, 0);
+  const node = ctx.createBufferSource();
+  node.buffer = buf;
+  node.connect(ctx.destination);
+  node.start(at);
+  model.playing.push(node);
+  return { raw, node, at, speed, end: at + buf.duration };
+}
+/** Play the rest of the line now playing faster: a line is waiting behind it. */
+function rushNow() {
+  const p = model.now;
+  if (!p || p.rushed || p.me !== model.line || !model.ctx) return;
+  const fast = lineSpeed(true);
+  p.rushed = true;
+  if (fast === lineSpeed(false)) return;
+  const ctx = model.ctx, sr = model.tts.sampleRate, now = ctx.currentTime + 0.02;
+  let cursor = now, prevOldEnd = null, cut = false;
+  p.items = p.items.map(it => {
+    if (it.end <= now) { prevOldEnd = it.end; return it; }
+    try { it.node.stop(); } catch (_) {}
+    let raw = it.raw, at;
+    if (it.at < now) { // playing: from where it has got to
+      raw = raw.subarray(Math.min(raw.length, Math.floor((now - it.at) * it.speed * sr)));
+      at = now; cut = true;
+    } else at = cursor + (prevOldEnd === null ? it.at - now : it.at - prevOldEnd) / RUSH;
+    prevOldEnd = it.end;
+    const n = schedule(ctx, raw, Math.max(at, now), fast, at === now && cut);
+    cursor = n.end;
+    return n;
+  });
+  note("rush", { pieces: p.items.length });
+}
+/** Play a made voice; resolves when it has played. onStart fires when it starts. */
+async function playVoice(v, onStart) {
+  const ctx = audioCtx(), me = ++model.line;
+  const p = { me, items: [], rushed: false };
+  model.now = p;
+  let audioS = 0;
+  for (const piece of v.pieces) {
+    const raw = await piece.pcm;
     if (me !== model.line) return;
-    pcm = stretch(pcm, settings.speed || 1);
-    const buf = ctx.createBuffer(1, pcm.length, model.tts.sampleRate);
-    buf.copyToChannel(pcm, 0);
-    const node = ctx.createBufferSource();
-    node.buffer = buf;
-    node.connect(ctx.destination);
-    at = Math.max(at + gap, ctx.currentTime + 0.03);
-    node.start(at);
-    model.playing.push(node);
-    if (firstMs === null) {
-      firstMs = Math.round(performance.now() - t0);
+    const last = p.items[p.items.length - 1];
+    const at = Math.max(last ? last.end + piece.gap : 0, ctx.currentTime + 0.03);
+    p.items.push(schedule(ctx, raw, at, lineSpeed(p.rushed || !!waiting)));
+    if (p.rushed || waiting) p.rushed = true;
+    audioS += raw.length / model.tts.sampleRate;
+    if (p.items.length === 1) {
+      v.startMs = Math.round(performance.now() - v.t0);
       setTimeout(() => { if (me === model.line) onStart && onStart(); }, Math.max(0, (at - ctx.currentTime) * 1000));
     }
-    at += buf.duration;
-    audioS += buf.duration;
-    last = node;
   }
-  note("voice_line", { voice, readMs, synthMs: Math.round(synthMs), firstMs, pieces: pieces.length,
-    audioS: +audioS.toFixed(2), ctx: ctx.state });
-  await new Promise(done => {
-    const guard = setTimeout(done, Math.max(0, (at - ctx.currentTime) * 1000) + 800);
-    last.onended = () => { clearTimeout(guard); done(); };
-  });
-  if (me === model.line) model.playing = [];
+  note("voice_line", { voice: v.voice, readMs: v.readMs, madeMs: v.madeMs, startMs: v.startMs, pieces: v.pieces.length,
+    audioS: +audioS.toFixed(2), rushed: p.rushed, ctx: ctx.state });
+  // Until the last piece has played (a rush moves it sooner). A clock that stops (audio suspended) gives up.
+  let lastT = -1, still = 0;
+  while (me === model.line) {
+    const end = p.items[p.items.length - 1].end;
+    if (ctx.currentTime >= end) break;
+    if (ctx.currentTime === lastT) { if (++still > 15) break; } else { still = 0; lastT = ctx.currentTime; }
+    await sleep(Math.min(100, Math.max(10, (end - ctx.currentTime) * 1000)));
+  }
+  if (me === model.line) { model.playing = []; model.now = null; }
 }
 
 /** Speak Thai; resolves when done. onStart fires when the voice starts. Som/Bankky when ready, else the iPhone's. */
-async function speakThai(text, onStart, gender) {
+async function speakThai(text, onStart, gender, made) {
   if (settings.engine === "model" && model.state === "ready") {
-    try { return await speakModel(text, onStart, gender); }
+    try { return await playVoice(made || await makeVoice(text, gender), onStart); }
     catch (err) {
       note("voice_error", { msg: String(err && err.message || err) });
       if (++model.fails >= 3) { model.state = "failed"; model.err = String(err && err.message || err); showModelState(); }
@@ -505,7 +561,7 @@ function speakIOS(text, onStart, gender) {
     if (v) u.voice = v;
     // The male voice is the female one unless another was picked: lower it.
     u.pitch = male && v === female ? 0.7 : 1;
-    u.rate = settings.rate;
+    u.rate = Math.min(1.8, settings.rate * (waiting ? RUSH : 1));
     let started = false, finished = false;
     const finish = why => { if (finished) return; finished = true; clearTimeout(guard); if (why) note("tts_" + why, {}); done(); };
     const start = () => { if (started) return; started = true; onStart && onStart(); };
@@ -561,21 +617,40 @@ async function translate(text) {
 
 // ---------- dub pipeline (queue of one, like the Android app) ----------
 let running = false, busy = false, waiting = null, lines = 0, lags = [], wake = null;
+/**
+ * A line on its way: translated, and its voice made, as soon as it is read, even while another line plays; so a
+ * line that waits plays as soon as the one before ends.
+ */
+function makeJob(text, seenAt, meta) {
+  const job = { text, seenAt, meta, gender: genderFor(meta && meta.speaker), abort: new AbortController() };
+  job.ready = (async () => {
+    job.th = fitParticles(await translate(text), job.gender === "M");
+    if (settings.engine === "model" && model.state === "ready" && !job.abort.signal.aborted) {
+      try { job.voice = await makeVoice(job.th, job.gender, job.abort.signal); }
+      catch (err) { if (!job.abort.signal.aborted) note("voice_error", { msg: String(err && err.message || err) }); }
+    }
+    return job.th;
+  })();
+  job.ready.catch(() => {});
+  return job;
+}
 function heard(text, seenAt, meta) {
   if (!running) return;
+  const job = makeJob(text, seenAt, meta);
   if (busy) {
-    if (waiting) note("line_skipped", { text: waiting.text });
-    waiting = { text, seenAt, meta };
+    if (waiting) { note("line_skipped", { text: waiting.text }); waiting.abort.abort(); }
+    waiting = job;
+    rushNow();
     return;
   }
-  dub(text, seenAt, meta);
+  dub(job);
 }
-async function dub(text, seenAt, meta) {
+async function dub(job) {
   busy = true;
+  const { text, seenAt, meta, gender } = job;
   $("eng").textContent = (meta && meta.speaker ? meta.speaker + ": " : "") + text;
   try {
-    const gender = genderFor(meta && meta.speaker);
-    const th = fitParticles(await translate(text), gender === "M");
+    const th = await job.ready;
     if (!running) throw new Error("stopped");
     $("thai").textContent = th;
     if (settings.source === "mic" && !settings.hp) pauseRec();
@@ -584,14 +659,14 @@ async function dub(text, seenAt, meta) {
       lags.push(lag); lines++;
       $("statLines").textContent = lines;
       $("statLag").textContent = lag.toFixed(1) + " วิ";
-      note("dub", { text, gender, lagS: +lag.toFixed(2) });
-    }, gender);
+      note("dub", { text, gender, lagS: +lag.toFixed(2), early: !!job.voice });
+    }, gender, job.voice);
   } catch (err) {
     if (err.message !== "stopped") { setStatus("warn", "แปลไม่ได้: " + err.message); note("dub_error", { text, msg: err.message }); }
   }
   if (settings.source === "mic" && !settings.hp) setTimeout(resumeRec, 250);
   busy = false;
-  if (waiting && running) { const w = waiting; waiting = null; dub(w.text, w.seenAt, w.meta); }
+  if (waiting && running) { const w = waiting; waiting = null; dub(w); }
 }
 
 // ---------- mic mode: Safari speech recognition ----------
@@ -985,6 +1060,7 @@ function stop() {
   stopRec();
   if (facts.speechSynthesis) speechSynthesis.cancel();
   stopModelAudio();
+  if (waiting) { waiting.abort.abort(); waiting = null; }
   if (wake) { wake.release().catch(() => {}); wake = null; }
   const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
   note("stop", { lines, medianLagS: med(lags), medianOcrMs: med(ocrStats) });
@@ -1024,7 +1100,7 @@ $("srcCam").addEventListener("click", () => setSource("camera"));
 
 // ---------- problem report ----------
 function reportText() {
-  return JSON.stringify({ app: "gamethaidub-web", v: "0.5", at: new Date().toISOString(),
+  return JSON.stringify({ app: "gamethaidub-web", v: "0.6", at: new Date().toISOString(),
     settings: { ...settings, voice: settings.voice || null }, facts, log }, null, 1);
 }
 $("reportBtn").addEventListener("click", async () => {

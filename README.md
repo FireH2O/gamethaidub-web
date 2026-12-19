@@ -33,6 +33,12 @@ needs room for the speaker token too (`voice_prompt_len`), or it fails with "sli
 Built without wasm-opt (`wasm-pack build --no-opt`, with and without Relaxed SIMD); it measured as fast as the
 optimized build.
 
+**Faster when lines come quickly (v0.6).** Each line is translated and its voice made as soon as it is read, even
+while another line plays, so a waiting line plays as soon as the one before ends. While a line waits, the one
+playing goes 1.25x faster (pitch kept; up to 1.5x), like the Android app's Rush; the rest of a line already playing
+is re-made faster at once. On the test video (PC): subtitle → Thai voice median 2.58 s → 1.78 s, slowest 5.43 s →
+2.39 s, lines skipped 3 → 1. The Som/Bankky vs iPhone voice switch is on the main screen.
+
 **Male and female characters.** In camera mode the subtitle's name picks the voice: `JASON: …` Bankky,
 `LUCIA: …` Som (same name rules as the Android app's `Cast.kt`); tap a name under Voice settings to switch it.
 Lines with no name use the main voice. Polite particles follow the voice (ครับ / ค่ะ).
