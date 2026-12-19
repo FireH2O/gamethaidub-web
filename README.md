@@ -39,6 +39,11 @@ playing goes 1.25x faster (pitch kept; up to 1.5x), like the Android app's Rush;
 is re-made faster at once. On the test video (PC): subtitle → Thai voice median 2.58 s → 1.78 s, slowest 5.43 s →
 2.39 s, lines skipped 3 → 1. The Som/Bankky vs iPhone voice switch is on the main screen.
 
+**Names as GTA 6 writes them (v0.9).** The game shows `Jason:` / `Lucia:` (capitalised), not `JASON:`; only
+uppercase names were read as speakers, so every line got the main voice. Names of one to three capitalised words
+before a colon now count (`Mr. Hayes:`), while "Police scanner: …" or "Look at this: …" stay text. On a GTA 6
+gameplay clip (Jason and Lucia in the kitchen) all 11 lines went to the right voice: Jason → Bankky, Lucia → Som.
+
 **Start always answers (v0.7).** Tapping เริ่มพากย์ shows at once what it is doing ("กำลังเปิดกล้อง…", then the
 reader's loading %), ignores a second tap while starting, and gives every step a time limit: camera 20 s,
 subtitle reader 2 min, translation 8 s, Thai reading 6 s, a voice piece 12 s. A step that fails or hangs shows

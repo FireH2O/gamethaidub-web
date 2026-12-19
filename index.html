@@ -174,7 +174,7 @@
   <div class="foot">
     <button id="reportBtn">ส่งรายงานปัญหา</button>
     <textarea id="report" readonly hidden></textarea>
-    <p class="note">GameThaidub เว็บ v0.8 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
+    <p class="note">GameThaidub เว็บ v0.9 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
       · โหมดไมค์: ตัวฟังของ Safari อาจส่งเสียงไป Apple · โหมดกล้อง: ภาพไม่ออกจากเครื่อง</p>
   </div>
 </main>
@@ -1048,6 +1048,8 @@ const parser = (() => {
   const SPEAKER = /^([A-Z][A-Z0-9 .'\-]{0,19}?)\s*:\s*(.+)$/;
   // The reader sometimes gets a name's case wrong ("LuclA", "AsoN"): one word starting and ending in a capital.
   const NAME_WORD = /^([A-Z][A-Za-z]{0,12}[A-Z])\s*:\s*(.+)$/;
+  // GTA 6 writes names capitalised: "Jason:", "Lucia:", "Mr. Hayes:" (one to three capitalised words).
+  const NAME_TITLE = /^([A-Z][A-Za-z'\-]{1,13}\.?(?: [A-Z][A-Za-z'\-]{0,13}\.?){0,2})\s*:\s*(.+)$/;
   const key = t => t.replace(NAME_TAG, "").toLowerCase().replace(NOT_WORD, "");
   function lev(a, b, limit) {
     if (a === b) return 0;
@@ -1088,7 +1090,7 @@ const parser = (() => {
       if (reads.length > 12) reads.shift();
       if (spoken || (!seen && CONFIRM)) return null;
       spoken = true;
-      const m = text.match(SPEAKER) || text.match(NAME_WORD);
+      const m = text.match(SPEAKER) || text.match(NAME_WORD) || text.match(NAME_TITLE);
       if (m && /[A-Za-z]/.test(m[1])) return { speaker: m[1].trim(), text: m[2].trim(), raw: text };
       return { speaker: null, text, raw: text };
     },
