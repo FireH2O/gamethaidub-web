@@ -139,11 +139,19 @@
   <section class="card">
     <details>
       <summary>ตั้งค่าเสียง <span class="en">Voice settings</span></summary>
-      <p class="note" style="margin-top:12px">เสียงผู้หญิง <span class="en">Female voice</span></p>
-      <div class="row" style="margin-top:4px"><select id="voicePick"></select><button class="small" id="sayF">ทดสอบ</button></div>
-      <p class="note">เสียงผู้ชาย <span class="en">Male voice</span></p>
-      <div class="row" style="margin-top:4px"><select id="voicePickM"></select><button class="small" id="sayM">ทดสอบ</button></div>
-      <p class="note">iPhone มักมีเสียงไทยแค่เสียงผู้หญิง ถ้าเสียงผู้ชายเป็นเสียงเดียวกัน แอปจะทำให้ทุ้มลงเป็นเสียงผู้ชาย</p>
+      <div class="seg" style="margin-top:12px">
+        <button id="engModel">ส้ม / แบงค์กี้<small>เสียงพากย์ในเครื่อง</small></button>
+        <button id="engIOS">เสียง iPhone<small>เสียงไทยของ iOS</small></button>
+      </div>
+      <p class="note" id="modelState"></p>
+      <div class="row"><button class="small" id="sayF">ทดสอบเสียงผู้หญิง</button><button class="small" id="sayM">ทดสอบเสียงผู้ชาย</button></div>
+      <div id="iosVoices">
+        <p class="note" style="margin-top:12px">เสียงผู้หญิง <span class="en">Female voice</span></p>
+        <div class="row" style="margin-top:4px"><select id="voicePick"></select></div>
+        <p class="note">เสียงผู้ชาย <span class="en">Male voice</span></p>
+        <div class="row" style="margin-top:4px"><select id="voicePickM"></select></div>
+        <p class="note">iPhone มักมีเสียงไทยแค่เสียงผู้หญิง ถ้าเสียงผู้ชายเป็นเสียงเดียวกัน แอปจะทำให้ทุ้มลงเป็นเสียงผู้ชาย</p>
+      </div>
       <p class="note" style="margin-top:14px">บรรทัดที่ไม่มีชื่อตัวละคร ใช้เสียง</p>
       <div class="seg" style="margin-top:6px"><button id="mainF">ผู้หญิง</button><button id="mainM">ผู้ชาย</button></div>
       <label class="row"><input type="checkbox" id="byName"> เลือกเสียงชาย/หญิงจากชื่อในซับ (โหมดกล้อง)</label>
@@ -154,14 +162,14 @@
         <span class="en" style="width:100%">ความเร็วเสียง <span id="rateVal">1.0</span>×</span>
         <input type="range" id="rate" min="0.6" max="1.8" step="0.05" value="1.1">
       </div>
-      <p class="note">ถ้าไม่มีเสียงไทย: การตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย แล้วโหลด</p>
+      <p class="note" id="iosVoiceTip">ถ้าไม่มีเสียงไทย: การตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย แล้วโหลด</p>
     </details>
   </section>
 
   <div class="foot">
     <button id="reportBtn">ส่งรายงานปัญหา</button>
     <textarea id="report" readonly hidden></textarea>
-    <p class="note">GameThaidub เว็บ v0.4 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
+    <p class="note">GameThaidub เว็บ v0.5 · ข้อความภาษาอังกฤษที่ได้ยินหรืออ่านได้จะถูกส่งไปแปลที่ MyMemory
       · โหมดไมค์: ตัวฟังของ Safari อาจส่งเสียงไป Apple · โหมดกล้อง: ภาพไม่ออกจากเครื่อง</p>
   </div>
 </main>
@@ -185,8 +193,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- settings ----------
 const DEFAULT_CROP = { top: 0.70, height: 0.20, left: 0.08, width: 0.84 };
-const settings = Object.assign({ source: "camera", voice: "", voiceM: "", main: "F", byName: true, cast: {},
-  rate: 1.1, hp: false, crop: DEFAULT_CROP }, JSON.parse(localStorage.getItem("thaidub") || "{}"));
+const settings = Object.assign({ source: "camera", engine: "model", speed: 1.0, voice: "", voiceM: "", main: "F",
+  byName: true, cast: {}, rate: 1.1, hp: false, crop: DEFAULT_CROP }, JSON.parse(localStorage.getItem("thaidub") || "{}"));
 function save() { localStorage.setItem("thaidub", JSON.stringify(settings)); }
 
 // ---------- environment ----------
@@ -291,12 +299,202 @@ function renderCast() {
 }
 showMain();
 renderCast();
-$("rate").value = settings.rate;
-$("rateVal").textContent = (+settings.rate).toFixed(2);
-$("rate").addEventListener("input", e => { settings.rate = +e.target.value; $("rateVal").textContent = settings.rate.toFixed(2); save(); });
+// One speed slider: the model voice's speed (0.8-1.5, pitch kept) or the iPhone voice's rate (0.6-1.8).
+function showSpeed() {
+  const m = settings.engine === "model", v = m ? settings.speed : settings.rate;
+  Object.assign($("rate"), m ? { min: 0.8, max: 1.5 } : { min: 0.6, max: 1.8 });
+  $("rate").value = v;
+  $("rateVal").textContent = (+v).toFixed(2);
+}
+$("rate").addEventListener("input", e => {
+  settings[settings.engine === "model" ? "speed" : "rate"] = +e.target.value;
+  $("rateVal").textContent = (+e.target.value).toFixed(2); save();
+});
 
-/** Speak Thai; resolves when done. onStart fires when the voice starts. A timeout covers a missing end event. */
-function speakThai(text, onStart, gender) {
+// ---------- Som and Bankky: MrJMThaiTTS_CT-7M on this phone (tts/), the same model and voices as the Android app ----------
+// The Thai text is turned into phonemes by the model's own Python reader (Pyodide, tts/reader-worker.js), then each
+// piece is spoken by the engine (WebAssembly, in its own worker) and played with Web Audio. Downloaded once (~40 MB)
+// and kept by the browser. If it cannot load or fails, the iPhone's own Thai voice is used.
+const MODEL_FILES = {
+  weights: { f32: "tts/model/model.safetensors" }, tokenizer: "tts/model/tokenizer.json", config: "tts/model/config.json",
+  voices: { som: "tts/model/voices/som.safetensors", male: "tts/model/voices/male.safetensors" }, defaultVoice: "som",
+};
+const model = { state: "off", tts: null, loading: null, err: "", pct: 0, mb: 0, loadS: null, readerS: null,
+  fromCache: true, seed: 1000, line: 0, playing: [], fails: 0, ctx: null };
+let reader = null, readerSeq = 0;
+const readerWaiting = new Map();
+function askReader(msg) {
+  if (!reader) {
+    reader = new Worker("tts/reader-worker.js", { type: "module" });
+    reader.onmessage = ({ data }) => { const f = readerWaiting.get(data.id); readerWaiting.delete(data.id); f && f(data); };
+    reader.onerror = e => { for (const f of readerWaiting.values()) f({ ok: false, error: e.message || "reader failed" }); readerWaiting.clear(); };
+  }
+  const id = ++readerSeq;
+  return new Promise(done => { readerWaiting.set(id, done); reader.postMessage({ ...msg, id }); });
+}
+function loadModel() {
+  if (model.loading) return model.loading;
+  model.state = "loading"; showModelState();
+  const t0 = performance.now();
+  const got = new Map();
+  model.loading = (async () => {
+    const readerReady = askReader({ type: "init" }).then(r => {
+      if (!r.ok) throw new Error("ตัวอ่านภาษาไทย: " + r.error);
+      model.readerS = +((performance.now() - t0) / 1000).toFixed(2);
+    });
+    const { PhononTTS } = await import("./tts/vendor/phonon-tts/index.js");
+    model.tts = await PhononTTS.load({ model: MODEL_FILES, voices: ["som", "male"], lang: "none", rewrites: "none",
+      quant: "f32", threads: 1, onProgress: ({ file, loaded, total, cached }) => {
+        if (!cached) model.fromCache = false;
+        got.set(file, [loaded, total || loaded]);
+        let a = 0, t = 0;
+        for (const [l, z] of got.values()) { a += l; t += z; }
+        model.pct = t ? Math.round(a / t * 100) : 0; model.mb = t / 1e6;
+        showModelState();
+      } });
+    model.state = "reader"; showModelState();
+    await readerReady;
+    model.loadS = +((performance.now() - t0) / 1000).toFixed(2);
+    model.state = "ready";
+    Object.assign(facts, { model: { loadS: model.loadS, readerS: model.readerS, fromCache: model.fromCache,
+      threads: model.tts.threads, features: model.tts.features } });
+    note("model_ready", { loadS: model.loadS, readerS: model.readerS, fromCache: model.fromCache });
+    showModelState();
+  })().catch(err => {
+    model.state = "failed"; model.err = String(err && err.message || err);
+    note("model_error", { msg: model.err }); showModelState();
+  });
+  return model.loading;
+}
+function showModelState() {
+  const el = $("modelState"), m = settings.engine === "model";
+  el.className = "note" + (model.state === "failed" && m ? " warn" : "");
+  el.textContent = !m ? "" : {
+    off: "", loading: `กำลังโหลดเสียงส้ม/แบงค์กี้ ${model.pct}%` + (model.mb > 5 && !model.fromCache ? ` (${model.mb.toFixed(0)} MB ครั้งแรกเท่านั้น)` : ""),
+    reader: "กำลังเตรียมตัวอ่านภาษาไทย…",
+    ready: `เสียงส้ม/แบงค์กี้พร้อม (โหลด ${model.loadS} วิ)`,
+    failed: "โหลดเสียงส้ม/แบงค์กี้ไม่สำเร็จ ใช้เสียง iPhone แทน: " + model.err,
+  }[model.state];
+  if (m && running && model.state !== "ready" && model.state !== "failed" && !$("status").classList.contains("warn"))
+    setStatus("", "ระหว่างโหลดเสียงส้ม/แบงค์กี้ ใช้เสียง iPhone ไปก่อน");
+}
+function showEngine() {
+  const m = settings.engine === "model";
+  $("engModel").classList.toggle("on", m);
+  $("engIOS").classList.toggle("on", !m);
+  $("iosVoices").hidden = $("iosVoiceTip").hidden = m;
+  $("mainF").textContent = m ? "ผู้หญิง (ส้ม)" : "ผู้หญิง";
+  $("mainM").textContent = m ? "ผู้ชาย (แบงค์กี้)" : "ผู้ชาย";
+  showSpeed(); showModelState();
+  if (m) loadModel();
+}
+$("engModel").addEventListener("click", () => { settings.engine = "model"; save(); showEngine(); });
+$("engIOS").addEventListener("click", () => { settings.engine = "ios"; save(); showEngine(); });
+
+/** Web Audio, started inside a tap (iOS plays nothing otherwise); played even with the silent switch on. */
+function audioCtx() {
+  if (!model.ctx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_) {}
+    model.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (model.ctx.state !== "running") model.ctx.resume().catch(() => {});
+  return model.ctx;
+}
+function stopModelAudio() {
+  model.line++;
+  for (const s of model.playing) { try { s.stop(); } catch (_) {} }
+  model.playing = [];
+}
+
+/** Faster or slower with the pitch kept (WSOLA: overlap-add of 40 ms frames, each placed where it fits best). */
+function stretch(x, rate) {
+  if (Math.abs(rate - 1) < 0.02) return x;
+  const N = 960, Hs = N / 2, Ha = Hs * rate, TOL = 240;
+  const src = new Float32Array(x.length + N + TOL * 2);
+  src.set(x);
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const out = new Float32Array(Math.ceil(x.length / rate) + N * 2), w = new Float32Array(out.length);
+  let prev = 0, end = 0;
+  for (let k = 0, at = 0; ; k++, at += Hs) {
+    const nominal = Math.round(k * Ha);
+    if (nominal + N + TOL >= src.length || at + N > out.length) break;
+    let best = nominal;
+    if (k > 0) { // the frame that best continues the last one
+      const ref = prev + Hs;
+      let bestC = -Infinity;
+      for (let d = -TOL; d <= TOL; d += 2) {
+        const p = nominal + d;
+        if (p < 0) continue;
+        let c = 0;
+        for (let i = 0; i < N; i += 4) c += src[ref + i] * src[p + i];
+        if (c > bestC) { bestC = c; best = p; }
+      }
+    }
+    for (let i = 0; i < N; i++) { out[at + i] += src[best + i] * win[i]; w[at + i] += win[i]; }
+    prev = best; end = at + N;
+  }
+  for (let i = 0; i < end; i++) if (w[i] > 1e-3) out[i] /= w[i];
+  return out.subarray(0, Math.min(end, Math.ceil(x.length / rate)));
+}
+
+/** Speak with Som or Bankky: read the Thai, make each piece and play it as soon as it is made. */
+async function speakModel(text, onStart, gender) {
+  const ctx = audioCtx(), me = ++model.line, t0 = performance.now();
+  const r = await askReader({ type: "read", text });
+  if (!r.ok) throw new Error("อ่านภาษาไทยไม่ได้: " + r.error);
+  const readMs = Math.round(performance.now() - t0);
+  const pieces = [];
+  r.sentences.forEach((s, i) => s.chunks.forEach((c, j) => pieces.push({ c, gap: !pieces.length ? 0 : j === 0 ? 0.25 : 0.2 })));
+  if (!pieces.length) { onStart && onStart(); return; }
+  const voice = gender === "M" ? "male" : "som";
+  let at = 0, synthMs = 0, firstMs = null, last = null, audioS = 0;
+  for (const { c, gap } of pieces) {
+    if (me !== model.line) return; // cut off
+    const t1 = performance.now();
+    let pcm = await model.tts.synth(c, { voice, seed: model.seed++ });
+    synthMs += performance.now() - t1;
+    if (me !== model.line) return;
+    pcm = stretch(pcm, settings.speed || 1);
+    const buf = ctx.createBuffer(1, pcm.length, model.tts.sampleRate);
+    buf.copyToChannel(pcm, 0);
+    const node = ctx.createBufferSource();
+    node.buffer = buf;
+    node.connect(ctx.destination);
+    at = Math.max(at + gap, ctx.currentTime + 0.03);
+    node.start(at);
+    model.playing.push(node);
+    if (firstMs === null) {
+      firstMs = Math.round(performance.now() - t0);
+      setTimeout(() => { if (me === model.line) onStart && onStart(); }, Math.max(0, (at - ctx.currentTime) * 1000));
+    }
+    at += buf.duration;
+    audioS += buf.duration;
+    last = node;
+  }
+  note("voice_line", { voice, readMs, synthMs: Math.round(synthMs), firstMs, pieces: pieces.length,
+    audioS: +audioS.toFixed(2), ctx: ctx.state });
+  await new Promise(done => {
+    const guard = setTimeout(done, Math.max(0, (at - ctx.currentTime) * 1000) + 800);
+    last.onended = () => { clearTimeout(guard); done(); };
+  });
+  if (me === model.line) model.playing = [];
+}
+
+/** Speak Thai; resolves when done. onStart fires when the voice starts. Som/Bankky when ready, else the iPhone's. */
+async function speakThai(text, onStart, gender) {
+  if (settings.engine === "model" && model.state === "ready") {
+    try { return await speakModel(text, onStart, gender); }
+    catch (err) {
+      note("voice_error", { msg: String(err && err.message || err) });
+      if (++model.fails >= 3) { model.state = "failed"; model.err = String(err && err.message || err); showModelState(); }
+    }
+  }
+  return speakIOS(text, onStart, gender);
+}
+
+/** The iPhone's own Thai voice. A timeout covers a missing end event. */
+function speakIOS(text, onStart, gender) {
   return new Promise(done => {
     if (!facts.speechSynthesis) { onStart && onStart(); return done(); }
     const u = new SpeechSynthesisUtterance(text);
@@ -318,14 +516,17 @@ function speakThai(text, onStart, gender) {
     speechSynthesis.speak(u);
   });
 }
-$("sayF").addEventListener("click", () => {
-  speechSynthesis.cancel();
-  speakThai("สวัสดีค่ะ นี่คือเสียงพากย์ผู้หญิง ขึ้นรถเร็ว เราต้องไปแล้ว", null, "F");
-});
-$("sayM").addEventListener("click", () => {
-  speechSynthesis.cancel();
-  speakThai("สวัสดีครับ นี่คือเสียงพากย์ผู้ชาย ขึ้นรถเร็ว เราต้องไปแล้ว", null, "M");
-});
+function testVoice(gender) {
+  if (facts.speechSynthesis) speechSynthesis.cancel();
+  stopModelAudio();
+  if (settings.engine === "model") audioCtx();
+  if (settings.engine === "model" && model.state !== "ready" && model.state !== "failed")
+    return showModelState();
+  speakThai(gender === "M" ? "สวัสดีครับ นี่คือเสียงพากย์ผู้ชาย ขึ้นรถเร็ว เราต้องไปแล้ว"
+    : "สวัสดีค่ะ นี่คือเสียงพากย์ผู้หญิง ขึ้นรถเร็ว เราต้องไปแล้ว", null, gender);
+}
+$("sayF").addEventListener("click", () => testVoice("F"));
+$("sayM").addEventListener("click", () => testVoice("M"));
 
 // ---------- translation ----------
 const cache = new Map();
@@ -759,6 +960,7 @@ async function holdScreen() {
 async function start() {
   // iOS lets a page speak only after a tap: say something silent now, so later lines can play.
   if (facts.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); }
+  if (settings.engine === "model") { audioCtx(); loadModel(); showModelState(); }
   lines = 0; lags = []; busy = false; waiting = null; ocrStats = [];
   $("statLines").textContent = "0"; $("statLag").textContent = "—";
   $("eng").textContent = "…"; $("thai").textContent = "";
@@ -781,7 +983,8 @@ function stop() {
   if (!running) return;
   running = false; camLoopId++;
   stopRec();
-  speechSynthesis.cancel();
+  if (facts.speechSynthesis) speechSynthesis.cancel();
+  stopModelAudio();
   if (wake) { wake.release().catch(() => {}); wake = null; }
   const med = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
   note("stop", { lines, medianLagS: med(lags), medianOcrMs: med(ocrStats) });
@@ -821,7 +1024,7 @@ $("srcCam").addEventListener("click", () => setSource("camera"));
 
 // ---------- problem report ----------
 function reportText() {
-  return JSON.stringify({ app: "gamethaidub-web", v: "0.4", at: new Date().toISOString(),
+  return JSON.stringify({ app: "gamethaidub-web", v: "0.5", at: new Date().toISOString(),
     settings: { ...settings, voice: settings.voice || null }, facts, log }, null, 1);
 }
 $("reportBtn").addEventListener("click", async () => {
@@ -844,8 +1047,9 @@ $("reportBtn").addEventListener("click", async () => {
 
 drawBox();
 setSource(settings.source);
+showEngine();
 if (settings.source === "camera" && DEBUG_VIDEO) openCamera();
-window.__thaidub = { log, facts, settings, parser };   // for testing
+window.__thaidub = { log, facts, settings, parser, model, speakThai, stretch };   // for testing
 </script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+{
+ "cfg_null_audio_empty": true,
+ "eos_threshold": -1.0,
+ "flow_lm": {
+  "attn_dim": 512,
+  "d_model": 224,
+  "dim_feedforward": 224,
+  "flow_depth": 4,
+  "flow_dim": 192,
+  "flow_type": "drifting",
+  "ldim": 32,
+  "lut_dim": 224,
+  "lut_rank": 64,
+  "max_period": 10000.0,
+  "n_bins": 512,
+  "num_heads": 8,
+  "num_kv_heads": 2,
+  "num_layers": 8,
+  "z_dim": 64
+ },
+ "lsd_decode_steps": 1,
+ "mimi": {
+  "channels": 1,
+  "compress": 2,
+  "dilation_base": 2,
+  "dimension": 128,
+  "downsample_channel_wise": false,
+  "frame_rate": 12.5,
+  "inner_dim": 32,
+  "kernel_size": 3,
+  "last_kernel_size": 3,
+  "n_filters": 32,
+  "n_residual_layers": 1,
+  "quantizer_dimension": 32,
+  "quantizer_output_dimension": 128,
+  "ratios": [
+   6,
+   5,
+   4
+  ],
+  "residual_kernel_size": 3,
+  "sample_rate": 24000,
+  "transformer_context": 49,
+  "transformer_d_model": 128,
+  "transformer_dim_feedforward": 384,
+  "transformer_layer_scale": 0.01,
+  "transformer_max_period": 10000.0,
+  "transformer_num_heads": 4,
+  "transformer_num_layers": 12
+ },
+ "model_id": null,
+ "prefix_sinks": {
+  "speaker_wavs": {}
+ }
+}

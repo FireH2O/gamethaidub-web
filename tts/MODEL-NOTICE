@@ -1,0 +1,30 @@
+MrJMThaiTTS_CT uses the following third-party work. Each keeps its own licence; nothing in LICENSE changes that.
+
+Model and code
+- Pocket TTS (Kyutai Labs), CC-BY-4.0: the model the Thai checkpoints are fine-tuned from, and its training
+  code. Kyutai's terms forbid cloning a voice without the speaker's consent.
+  https://github.com/kyutai-labs/pocket-tts  https://huggingface.co/kyutai/pocket-tts  (arXiv:2509.06926)
+- FastThaiG2P (awslabs), Apache-2.0: Thai text normalisation and grapheme-to-phoneme code and data.
+  https://github.com/awslabs/FastThaiG2P
+- PyThaiNLP and its Thai-English transliteration dictionary, Apache-2.0. https://github.com/PyThaiNLP/pythainlp
+- CMUdict (the CMU Pronouncing Dictionary), BSD-2-Clause.
+- frontend/normalize.py and frontend/english.py come from MrJMThaiTTS (FireH2O, all rights reserved; see CODE_LICENSE).
+- voices/som_ref.wav is a clip from the Som TTS dataset (synthetic voice, CC-BY-4.0), included as a reference voice.
+  samples/som.wav is this model speaking in that voice.
+
+Training data (the Thai checkpoints were trained on these)
+- Som TTS dataset (pythainlp/som_tts_dataset), CC-BY-4.0. https://doi.org/10.5281/zenodo.21530909
+- Porjai, the Thai Dialect Corpus, central Thai part (CMKL/Porjai-Thai-voice-dataset-central), CC-BY-SA-4.0.
+  Suwanbandit et al., INTERSPEECH 2023. https://doi.org/10.21437/Interspeech.2023-1828
+- THAI SER (airesearch/thai-ser), CC-BY-SA-4.0. Wongpithayadisai et al., Language Resources and Evaluation,
+  2026. https://doi.org/10.1007/s10579-026-09932-w
+
+Used for testing only, not for training
+- Mozilla Common Voice Scripted Speech 27.0 Thai, CC0: the test split, for the Common Voice exam. The clips are
+  not redistributed.
+- Evaluation models: biodatlab/whisper-th-small-combined and whisper-th-medium-combined,
+  typhoon-ai/typhoon-whisper-large-v3 (MIT), microsoft/wavlm-base-plus-sv, the WavLM-Large speaker model
+  (wavlm_large_finetune.pth, via s3prl), UTMOS (Blinorot/UTMOS-PyTorch), DNSMOS Pro (MIT).
+  See their model cards.
+- Compared models: ThonburianTTS (biodatlab), Meta MMS-TTS Thai (CC-BY-NC-4.0). Not redistributed.
+- Aligner used to prepare the data: airesearch/wav2vec2-large-xlsr-53-th.

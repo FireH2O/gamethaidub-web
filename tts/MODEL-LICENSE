@@ -1,0 +1,79 @@
+MrJMThaiTTS_CT model weights: licence
+======================================
+
+Copyright (c) 2026 FireH2O.
+
+1. What this covers
+
+   The model files in this repository: model.safetensors, tokenizer.json,
+   thai.yaml, the score files in gate/ and exam/, and the sample audio in
+   samples/. Together: "the Weights".
+
+   It does not cover the source code in this repository (ct.py, engine/,
+   frontend/, voices/voicepack.py). That code is all rights reserved by
+   FireH2O and may only be run, unmodified, under the file CODE_LICENSE.
+   The training and test scripts are not in this repository.
+
+2. Licence
+
+   The Weights are licensed under the Creative Commons
+   Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0).
+   Full text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+   In short, and without replacing the full text: you may use, copy, share
+   and adapt the Weights, also commercially, if you give credit as in
+   section 3, say what you changed, and share anything you make from the
+   Weights under the same licence.
+
+3. Credit
+
+   When you share the Weights or something made from them, give this credit:
+
+     MrJMThaiTTS_CT by FireH2O, https://huggingface.co/FireH2O/MrJMThaiTTS_CT,
+     CC BY-SA 4.0. A Thai fine-tune of Pocket TTS by Kyutai Labs (CC BY 4.0),
+     trained on Som TTS (CC BY 4.0), Porjai (CC BY-SA 4.0) and
+     THAI SER (CC BY-SA 4.0).
+
+   The Weights are built from these works, which keep their own licences:
+
+   - Pocket TTS, Kyutai Labs, CC BY 4.0. The Weights are fine-tuned from its
+     English model. https://huggingface.co/kyutai/pocket-tts
+   - Som TTS dataset, CC BY 4.0.
+     Phatthiyaphaibun, W. (2026). Som TTS dataset: Open Data Thai TTS
+     (Version 1.0.0). Zenodo. https://doi.org/10.5281/zenodo.21530909
+   - Porjai, the Thai Dialect Corpus (central Thai part), CC BY-SA 4.0.
+     Suwanbandit, A., Naowarat, B., Sangpetch, O., Chuangsuwanich, E. (2023).
+     Thai Dialect Corpus and Transfer-based Curriculum Learning Investigation
+     for Dialect Automatic Speech Recognition. Proc. INTERSPEECH 2023,
+     4069-4073. https://doi.org/10.21437/Interspeech.2023-1828
+   - THAI SER, CC BY-SA 4.0.
+     Wongpithayadisai, J., et al. (2026). Thai Speech Emotion Recognition
+     (THAI-SER) Corpus. Language Resources and Evaluation 60(3), 59.
+     https://doi.org/10.1007/s10579-026-09932-w
+
+   The Weights are licensed under CC BY-SA 4.0 because two of the training
+   sets are share-alike.
+
+4. Acceptable use
+
+   Pocket TTS is released by Kyutai Labs with a statement of prohibited use
+   that every user accepts before downloading it. Because the Weights are
+   made from Pocket TTS, FireH2O asks every user of the Weights to follow the
+   same rules:
+
+   - Do not clone or imitate a person's voice without that person's explicit
+     and lawful consent.
+   - Do not use the output to deceive, for example by passing generated
+     speech off as a real recording of a person.
+   - Do not use the Weights for anything illegal, abusive, harassing or
+     privacy-invading.
+
+   Kyutai's own wording, at https://huggingface.co/kyutai/pocket-tts, is the
+   authoritative version of these rules. Whoever makes a voice is responsible
+   for having the speaker's consent.
+
+5. No warranty
+
+   The Weights are provided "as is", without warranty of any kind. FireH2O is
+   not liable for any damage that comes from using them, to the extent the
+   law allows. See sections 5 and 6 of CC BY-SA 4.0.

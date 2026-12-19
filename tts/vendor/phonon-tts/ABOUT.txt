@@ -1,0 +1,14 @@
+The speech engine that runs the MrJMThaiTTS_CT model in the browser.
+
+It is the browser package (ptts-wasm, "phonon-tts" 0.4.0-rc.3) of xn-ptts by Gradium / Kyutai, MIT or Apache-2.0
+(LICENSE-MIT, LICENSE-APACHE), from the fork Kyutai's pocket-tts uses:
+https://github.com/gabrieldemarmiesse/xn-ptts at commit 7efa26973f81bba42cf2ace8da2c1eb9b605d54d
+
+Built here with one local change (the cargo feature "phoneme-text"): the text given to the model is passed
+through untouched as one piece, with no capital letter, no added full stop and no sentence splitting, because
+this model reads phoneme text that the server has already cut into pieces. The changed source and the build are
+in the MrJMThaiTTS_CT project: third_party/xn-ptts (ptts/src/plan.rs, ptts-wasm/src/lib.rs, ptts-wasm/Makefile).
+
+Each folder holds two builds of the same engine; a browser downloads one .wasm file (about 4.4 MB):
+  wasm/           one thread            wasm-threads/   several threads (needs a cross-origin isolated page)
+  *_simd_bg.wasm  for browsers without Relaxed SIMD (Safari, and every browser on an iPhone or iPad)

@@ -1,0 +1,50 @@
+MrJMThaiTTS_CT run code: licence
+=================================
+
+Copyright (c) 2026 FireH2O. All rights reserved.
+
+1. What this covers
+
+   The source code in this repository ("the Code"): ct.py, engine/,
+   frontend/ and voices/voicepack.py.
+
+   It does not cover the model files (model.safetensors, tokenizer.json,
+   thai.yaml, the score files and the sample audio), which are licensed
+   under CC BY-SA 4.0 in the file LICENSE, or the third-party libraries the
+   Code uses, which keep their own licences (see NOTICE).
+
+2. What you may do
+
+   You may download the Code and run it, unmodified, to produce speech with
+   the MrJMThaiTTS_CT model files from this repository, for personal or
+   commercial purposes.
+
+3. What you may not do
+
+   Without the prior written permission of the copyright holder you may not:
+
+   - copy the Code or any part of it into another project or product;
+   - modify, translate or adapt the Code, or make works based on it;
+   - publish, redistribute, sublicense, sell or host the Code, in whole or
+     in part, alone or as part of something else;
+   - use the Code to train, test or improve another text-to-speech system
+     or text front-end.
+
+   Downloading or running the Code does not give you any right in it beyond
+   section 2.
+
+4. Rules of use
+
+   When you use the Code you must follow the acceptable-use rules in section
+   4 of the file LICENSE: in particular, do not clone or imitate a person's
+   voice without that person's explicit and lawful consent.
+
+5. No warranty
+
+   THE CODE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+   DAMAGES OR OTHER LIABILITY ARISING FROM THE CODE OR ITS USE.
+
+6. End of permission
+
+   The permission in section 2 ends automatically if you break this licence.

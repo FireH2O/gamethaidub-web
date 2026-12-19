@@ -8,7 +8,7 @@ Two ways to hear the game:
 - **📷 Camera: read subtitles** (default). Stand the phone with its back camera facing the TV and turn on
   English subtitles in the game. Drag the orange box over the subtitle line. The page reads the text in
   the box on the phone with two small PaddleOCR models on ONNX Runtime Web (about 10 MB, downloaded once
-  and kept; see `models/NOTICE.md`), translates it and speaks it with the iPhone's Thai voice. The mic is not used, so the Thai voice plays at full volume.
+  and kept; see `models/NOTICE.md`), translates it and speaks it in Thai (Som or Bankky, below). The mic is not used, so the Thai voice plays at full volume.
 - **🎤 Mic: hear the TV.** Safari's English speech recognition (needs internet; Siri or Dictation turned on).
   Without headphones it stops listening while it speaks Thai, so it doesn't hear itself.
 
@@ -16,11 +16,26 @@ Translation is online (MyMemory, free daily quota), with one retry. Each line is
 being spoken, only the newest waiting line is kept. Keep the page open in front: iOS stops the camera, mic and
 voice when Safari is in the background. The screen is kept on while dubbing.
 
-**Male and female voices (v0.4).** In camera mode the subtitle's name picks the voice: `JASON: …` male,
-`LUCIA: …` female (same name rules as the Android app's `Cast.kt`); tap a name under Voice settings to switch
-it. Lines with no name use the main voice. Polite particles follow the voice (ครับ / ค่ะ). iPhones usually have
-only a female Thai voice, so unless another Thai voice is picked as the male one, the male voice is that voice
-pitched down (0.7). The Android app's real male voice (Bankky) cannot run in Safari.
+**Thai voices: Som and Bankky (v0.5).** The Thai lines are spoken by MrJMThaiTTS_CT-7M, the same model and
+voices as the Android app, on the phone (`tts/`): Som (female) and Bankky (male). The Thai is turned into phonemes
+by the model's own Python reader, run by Pyodide in a worker (`tts/reader-worker.js`, `tts/reader/reader.zip`);
+each piece is made by the Phonon engine (WebAssembly, one thread, `tts/vendor/phonon-tts/`) and played with Web
+Audio, the speed slider time-stretching it with the pitch kept. About 40 MB is downloaded the first time and kept
+by the browser. Until it is ready, or if it fails (three failed lines in a row), the iPhone's own Thai voice is
+used; "เสียง iPhone" under Voice settings picks that voice for good (its male voice is the female one pitched
+down unless another Thai voice is chosen).
+
+Measured: iPhone (iOS 18.7, the speed test of the MrJMThaiTTS_CT-7M-web Space, one thread) 18x real time, a 2-3 s
+line made in 0.11-0.19 s; PC test browser 6-8x real time, the reader 1-4 ms a line after a 5 s start. The engine
+here is the xn-ptts `ptts-wasm` build of `third_party/xn-ptts` with the `phoneme-text` feature (each phoneme piece
+is one chunk, as on Android) and one local fix: a voice given as an embedding (`emb`, the Android voice files)
+needs room for the speaker token too (`voice_prompt_len`), or it fails with "slice_set: shape mismatch".
+Built without wasm-opt (`wasm-pack build --no-opt`, with and without Relaxed SIMD); it measured as fast as the
+optimized build.
+
+**Male and female characters.** In camera mode the subtitle's name picks the voice: `JASON: …` Bankky,
+`LUCIA: …` Som (same name rules as the Android app's `Cast.kt`); tap a name under Voice settings to switch it.
+Lines with no name use the main voice. Polite particles follow the voice (ครับ / ค่ะ).
 
 "ส่งรายงานปัญหา" shares a JSON report (device, settings, timings, read/heard text) to send back to the developer.
 
